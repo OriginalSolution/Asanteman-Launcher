@@ -35,6 +35,9 @@ object GridLayout {
                 else -> columns
             }
         }
+        if (theme == ThemeId.CYLINDER && density != GridDensity.COMPACT && widthDp < 520) {
+            columns = 3
+        }
         val maxByCell = (widthDp / MIN_CELL_DP).coerceAtLeast(3)
         return columns.coerceIn(3, minOf(maxByCell, 8))
     }
@@ -54,7 +57,7 @@ object GridLayout {
             GridDensity.LARGE -> rows - 1
         }
         if (theme == ThemeId.ROYAL && density == GridDensity.REGULAR && !landscape) {
-            rows = rows.coerceAtMost(5)
+            rows = if (widthDp < 600) rows.coerceAtMost(4) else rows.coerceAtMost(5)
         }
         return rows.coerceIn(3, 7)
     }

@@ -1,11 +1,13 @@
 package gh.asanteman.launcher.ui.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,35 +15,39 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,22 +60,20 @@ import gh.asanteman.launcher.ui.components.DockBar
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.HomeGrid
 import gh.asanteman.launcher.ui.components.IconStyle
-import gh.asanteman.launcher.ui.components.PageMotion
 import gh.asanteman.launcher.ui.components.SettingsButton
-import gh.asanteman.launcher.ui.components.SwipeHint
-import gh.asanteman.launcher.ui.components.ThemePager
+import gh.asanteman.launcher.ui.components.Wordmark
 import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
-import gh.asanteman.launcher.ui.draw.drawNote
 import gh.asanteman.launcher.ui.draw.drawPlay
 import gh.asanteman.launcher.ui.draw.drawSearchGlyph
 import gh.asanteman.launcher.ui.draw.drawSun
 import gh.asanteman.launcher.ui.sensors.rememberTilt
 import gh.asanteman.launcher.ui.theme.Ashanti
-import kotlinx.coroutines.delay
+import gh.asanteman.launcher.ui.theme.Cinzel
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import java.time.YearMonth
+import java.time.format.TextStyle as JavaTextStyle
+import java.util.Locale
 
 @Composable
 fun FloatingGlassHome(
@@ -94,55 +98,73 @@ fun FloatingGlassHome(
 ) {
     val pages = GridLayout.pageCount(apps.size, columns, rows) + 1
     val tilt = rememberTilt(policy.tiltGain > 0f)
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(end = 4.dp)) {
-            SettingsButton(onSettings, Modifier.align(Alignment.CenterEnd))
-        }
-        ThemePager(
-            pageCount = pages,
-            dragActive = drag.active,
-            policy = policy,
-            resetSignal = resetSignal,
-            motion = PageMotion.GLASS,
-            modifier = Modifier.weight(1f),
-        ) { page ->
-            if (page == 0) {
-                GlassDeck(
-                    tilt = tilt,
-                    gain = policy.tiltGain,
-                    nowPlaying = nowPlaying,
-                    onSearch = onOpenDrawer,
-                    onTogglePlayback = onTogglePlayback,
-                )
-            } else {
-                HomeGrid(
-                    apps = apps,
-                    page = page - 1,
-                    columns = columns,
-                    rows = rows,
-                    iconSize = iconSize,
-                    style = IconStyle.LINE,
-                    drag = drag,
-                    bounds = bounds,
-                    badgeOf = badgeOf,
-                    onLaunch = onLaunch,
-                    onMenu = onMenu,
-                    onDragFinished = onDragFinished,
-                )
-            }
-        }
-        SwipeHint({ onOpenDrawer("") })
-        DockBar(
-            slots = dock,
-            style = DockStyle.PILL,
-            iconStyle = IconStyle.LINE,
-            drag = drag,
-            bounds = bounds,
-            badgeOf = badgeOf,
-            onLaunch = onLaunch,
-            onMenu = onDockMenu,
-            onDragFinished = onDragFinished,
+    val pager = rememberPagerState { pages.coerceAtLeast(1) }
+    LaunchedEffect(resetSignal) {
+        if (resetSignal == 0) return@LaunchedEffect
+        if (policy.off) pager.scrollToPage(0) else pager.animateScrollToPage(0)
+    }
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.bg_glass_kente),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
+        Canvas(Modifier.fillMaxSize()) {
+            val step = 42.dp.toPx()
+            var x = 0f
+            while (x < size.width) {
+                drawLine(Color(0x33D4AF37), Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+                x += step
+            }
+            var y = size.height * 0.55f
+            while (y < size.height) {
+                drawLine(Color(0x44E6C875), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+                y += step * 0.72f
+            }
+            drawRect(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x22000000), Color(0x99000000))))
+        }
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                Wordmark(Modifier.align(Alignment.Center), size = 22.sp)
+                SettingsButton(onSettings, Modifier.align(Alignment.CenterEnd))
+            }
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                userScrollEnabled = !drag.active,
+            ) { page ->
+                if (page == 0) {
+                    GlassDeck(tilt, policy.tiltGain, nowPlaying, onOpenDrawer, onTogglePlayback)
+                } else {
+                    HomeGrid(
+                        apps = apps,
+                        page = page - 1,
+                        columns = columns,
+                        rows = rows,
+                        iconSize = iconSize,
+                        style = IconStyle.DISC,
+                        drag = drag,
+                        bounds = bounds,
+                        badgeOf = badgeOf,
+                        onLaunch = onLaunch,
+                        onMenu = onMenu,
+                        onDragFinished = onDragFinished,
+                    )
+                }
+            }
+            DockBar(
+                slots = dock,
+                style = DockStyle.PILL,
+                iconStyle = IconStyle.LINE,
+                drag = drag,
+                bounds = bounds,
+                badgeOf = badgeOf,
+                onLaunch = onLaunch,
+                onMenu = onDockMenu,
+                onDragFinished = onDragFinished,
+            )
+        }
     }
 }
 
@@ -154,60 +176,38 @@ private fun GlassDeck(
     onSearch: (String) -> Unit,
     onTogglePlayback: () -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassCard(
-                tilt = tilt,
-                gain = gain,
-                depth = 1.3f,
-                rotation = -5f,
-                modifier = Modifier.weight(1.25f).height(168.dp),
-            ) {
-                ClockCard()
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
+        val wide = maxWidth > 640.dp
+        val board = maxWidth
+        if (wide) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WeatherCard(tilt, gain, 0.8f, -4f, Modifier.fillMaxWidth().weight(1f))
+                    CalendarCard(tilt, gain, 1f, 3f, Modifier.fillMaxWidth().weight(1.3f))
+                }
+                Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SearchCard(tilt, gain, onSearch, Modifier.fillMaxWidth().weight(0.7f))
+                    NowPlayingCard(tilt, gain, nowPlaying, onTogglePlayback, Modifier.fillMaxWidth().weight(1f))
+                }
             }
-            GlassCard(
-                tilt = tilt,
-                gain = gain,
-                depth = 0.8f,
-                rotation = 4f,
-                modifier = Modifier.weight(0.9f).height(168.dp),
-            ) {
-                DateCard()
-            }
-        }
-        GlassCard(
-            tilt = tilt,
-            gain = gain,
-            depth = 1f,
-            rotation = -1.5f,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            SearchCard(onSearch)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassCard(
-                tilt = tilt,
-                gain = gain,
-                depth = 1.15f,
-                rotation = 3f,
-                modifier = Modifier.weight(1.2f).height(148.dp),
-            ) {
-                MusicCard(nowPlaying, onTogglePlayback)
-            }
-            GlassCard(
-                tilt = tilt,
-                gain = gain,
-                depth = 0.7f,
-                rotation = -4f,
-                modifier = Modifier.weight(0.85f).height(148.dp),
-            ) {
-                WeatherCard()
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                SearchCard(
+                    tilt, gain, onSearch,
+                    Modifier.align(Alignment.TopEnd).padding(top = 4.dp).width(board * 0.42f).height(board * 0.40f),
+                )
+                NowPlayingCard(
+                    tilt, gain, nowPlaying, onTogglePlayback,
+                    Modifier.align(Alignment.Center).padding(top = 8.dp).fillMaxWidth(0.96f).height(132.dp),
+                )
+                WeatherCard(
+                    tilt, gain, 0.9f, -6f,
+                    Modifier.align(Alignment.BottomStart).padding(bottom = 8.dp).width(board * 0.40f).height(148.dp),
+                )
+                CalendarCard(
+                    tilt, gain, 1.1f, 4f,
+                    Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).width(board * 0.54f).height(168.dp),
+                )
             }
         }
     }
@@ -219,161 +219,143 @@ private fun GlassCard(
     gain: Float,
     depth: Float,
     rotation: Float,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
+    val shape = RoundedCornerShape(22.dp)
     Box(
         modifier
             .graphicsLayer {
                 rotationZ = rotation
                 if (gain > 0f) {
                     val sample = tilt.value
-                    rotationY = sample.x * 9f * depth * gain
-                    rotationX = -sample.y * 7f * depth * gain
-                    translationX = sample.x * 14f * depth * gain
-                    translationY = sample.y * 10f * depth * gain
+                    rotationY = sample.x * 10f * depth * gain
+                    rotationX = -sample.y * 8f * depth * gain
+                    translationX = sample.x * 12f * depth * gain
+                    translationY = sample.y * 8f * depth * gain
                 }
                 cameraDistance = 16f * density
+                shadowElevation = 18.dp.toPx()
             }
-            .clip(RoundedCornerShape(22.dp))
-            .background(Ashanti.Glass.copy(alpha = 0.78f))
-            .border(
-                1.dp,
-                Brush.linearGradient(listOf(Ashanti.GoldBright.copy(alpha = 0.9f), Ashanti.GoldDeep)),
-                RoundedCornerShape(22.dp),
-            )
-            .padding(14.dp),
-    ) {
-        content()
-    }
+            .shadow(16.dp, shape, ambientColor = Color(0xFFD4AF37), spotColor = Color.Black)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xE616120C), Color(0xF20C0A08))))
+            .border(1.6.dp, Brush.linearGradient(listOf(Color(0xFFF8E7B0), Color(0xFF8C6420), Color(0xFFF0D48A))), shape)
+            .padding(12.dp),
+    ) { content() }
 }
 
 @Composable
-private fun ClockCard() {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
-    val time = remember(now) { LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) }
-    Column {
-        Text(stringResource(R.string.wordmark), color = Ashanti.GoldDim, fontSize = 11.sp, letterSpacing = 2.sp)
-        Text(
-            text = time,
-            color = Ashanti.GoldBright,
-            fontSize = 48.sp,
-            fontWeight = FontWeight.Thin,
-            letterSpacing = 1.sp,
-        )
-    }
-}
-
-@Composable
-private fun DateCard() {
-    val date = remember { LocalDate.now() }
-    Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = date.format(DateTimeFormatter.ofPattern("EEEE")),
-            color = Ashanti.Gold,
-            fontSize = 13.sp,
-            letterSpacing = 1.sp,
-        )
-        Text(
-            text = date.format(DateTimeFormatter.ofPattern("d MMMM")),
-            color = Ashanti.Ivory,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Light,
-        )
-        Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-            val stripe = size.width / 6f
-            val colors = listOf(Ashanti.Gold, Ashanti.KenteRed, Ashanti.KenteGreen, Ashanti.GoldBright, Ashanti.GoldDeep, Ashanti.Ivory)
-            colors.forEachIndexed { index, color ->
-                drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(index * stripe, 0f), size = androidx.compose.ui.geometry.Size(stripe, size.height))
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchCard(onSearch: (String) -> Unit) {
+private fun SearchCard(tilt: State<Offset>, gain: Float, onSearch: (String) -> Unit, modifier: Modifier) {
     var text by remember { mutableStateOf("") }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(22.dp)) { drawSearchGlyph() }
-        BasicTextField(
-            value = text,
-            onValueChange = { text = it },
-            singleLine = true,
-            textStyle = TextStyle(color = Ashanti.Ivory, fontSize = 16.sp),
-            cursorBrush = SolidColor(Ashanti.Gold),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch(text) }),
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 10.dp),
-            decorationBox = { inner ->
-                Box {
-                    if (text.isEmpty()) {
-                        Text(stringResource(R.string.search_apps), color = Ashanti.GoldDim, fontSize = 16.sp)
+    GlassCard(tilt, gain, 0.7f, 7f, modifier) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Canvas(Modifier.size(54.dp)) { drawSearchGlyph() }
+            BasicTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                textStyle = TextStyle(color = Ashanti.GoldBright, fontSize = 14.sp, textAlign = TextAlign.Center, fontFamily = Cinzel),
+                cursorBrush = SolidColor(Ashanti.Gold),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch(text) }),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (text.isEmpty()) Text(stringResource(R.string.search_apps), color = Ashanti.GoldDim, fontSize = 13.sp, fontFamily = Cinzel)
+                        inner()
                     }
-                    inner()
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }
 
 @Composable
-private fun MusicCard(nowPlaying: NowPlaying?, onToggle: () -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(18.dp)) { drawNote() }
-            Text(
-                text = stringResource(R.string.music),
-                color = Ashanti.Gold,
-                fontSize = 12.sp,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
-        Text(
-            text = nowPlaying?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nothing_playing),
-            color = Ashanti.Ivory,
-            fontSize = 16.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = nowPlaying?.artist.orEmpty(),
-                color = Ashanti.GoldDim,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (nowPlaying != null) {
+private fun NowPlayingCard(
+    tilt: State<Offset>,
+    gain: Float,
+    nowPlaying: NowPlaying?,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+) {
+    GlassCard(tilt, gain, 1.2f, -2f, modifier) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Ashanti.Gold)
-                        .clickable(onClick = onToggle),
+                    Modifier.size(54.dp).clip(CircleShape).background(Ashanti.Gold).clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Canvas(Modifier.size(16.dp)) { drawPlay(nowPlaying.playing) }
+                    Canvas(Modifier.size(26.dp)) { drawPlay(nowPlaying?.playing == true) }
                 }
+            }
+            Column(Modifier.padding(start = 16.dp).weight(1f)) {
+                Text(stringResource(R.string.now_playing), color = Ashanti.GoldBright, fontSize = 22.sp, fontFamily = Cinzel)
+                Text(
+                    nowPlaying?.title?.takeIf { it.isNotBlank() } ?: nowPlaying?.artist?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nothing_playing),
+                    color = Ashanti.Gold,
+                    fontSize = 14.sp,
+                    fontFamily = Cinzel,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun WeatherCard() {
-    Column {
-        Canvas(Modifier.size(28.dp)) { drawSun() }
-        Text(stringResource(R.string.weather), color = Ashanti.GoldBright, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
-        Text(stringResource(R.string.weather_placeholder), color = Ashanti.GoldDim, fontSize = 12.sp)
+private fun WeatherCard(tilt: State<Offset>, gain: Float, depth: Float, rotation: Float, modifier: Modifier) {
+    GlassCard(tilt, gain, depth, rotation, modifier) {
+        Column(Modifier.fillMaxSize()) {
+            Text(stringResource(R.string.weather_city), color = Ashanti.Gold, fontSize = 11.sp, fontFamily = Cinzel, letterSpacing = 1.sp)
+            Text(stringResource(R.string.weather_temp), color = Ashanti.GoldBright, fontSize = 32.sp, fontFamily = Cinzel)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(22.dp)) { drawSun() }
+                Text(stringResource(R.string.weather_condition), color = Ashanti.GoldDim, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarCard(tilt: State<Offset>, gain: Float, depth: Float, rotation: Float, modifier: Modifier) {
+    val today = remember { LocalDate.now() }
+    val month = remember(today) { YearMonth.from(today) }
+    GlassCard(tilt, gain, depth, rotation, modifier) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(month.month.getDisplayName(JavaTextStyle.FULL, Locale.getDefault()).uppercase(Locale.getDefault()), color = Ashanti.GoldBright, fontFamily = Cinzel, fontSize = 16.sp)
+                Text(month.year.toString(), color = Ashanti.Gold, fontFamily = Cinzel, fontSize = 16.sp)
+            }
+            val first = month.atDay(1).dayOfWeek.value % 7
+            val days = month.lengthOfMonth()
+            Column(Modifier.padding(top = 6.dp)) {
+                var day = 1
+                for (week in 0 until 6) {
+                    if (day > days) break
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        for (col in 0 until 7) {
+                            val index = week * 7 + col
+                            val show = index >= first && day <= days
+                            val value = if (show) day else 0
+                            if (show) day++
+                            val selected = value == today.dayOfMonth && month == YearMonth.from(today)
+                            Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                                if (value > 0) {
+                                    if (selected) {
+                                        Box(Modifier.size(16.dp).clip(CircleShape).background(Color(0xFFB42318)))
+                                    }
+                                    Text(
+                                        value.toString(),
+                                        color = if (selected) Color.White else Ashanti.GoldBright,
+                                        fontSize = 9.sp,
+                                        fontFamily = Cinzel,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

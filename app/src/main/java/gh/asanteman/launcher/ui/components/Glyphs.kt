@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -73,6 +75,18 @@ fun rememberAppIcon(key: AppKey): ImageBitmap? {
     return image
 }
 
+@Composable
+private fun rememberCoinRim(): ImageBitmap {
+    val context = LocalContext.current
+    return remember {
+        val drawable = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            gh.asanteman.launcher.R.drawable.ornament_coin_rim,
+        ) ?: return@remember ImageBitmap(1, 1)
+        drawable.toBitmap(320, 320).asImageBitmap()
+    }
+}
+
 fun monogram(label: String): String =
     label.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "•"
 
@@ -87,10 +101,11 @@ fun AppGlyph(
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
+            val rim = if (style == IconStyle.COIN) rememberCoinRim() else null
             Canvas(Modifier.fillMaxSize()) {
                 when (style) {
                     IconStyle.DISC -> drawDiscIcon(bitmap)
-                    IconStyle.COIN -> drawCoin(bitmap)
+                    IconStyle.COIN -> drawCoin(bitmap, rim)
                     IconStyle.LINE -> drawLineIcon(bitmap)
                 }
             }
@@ -134,6 +149,7 @@ fun HomeCell(
     onLaunch: (InstalledApp, Rect) -> Unit,
     onMenu: (InstalledApp, Rect) -> Unit,
     onDragFinished: () -> Unit,
+    showLabel: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -180,6 +196,7 @@ fun HomeCell(
                 onDragEnd = onDragFinished,
                 onDragCancel = { drag.cancel() },
                 coordinates = { coordinates.value },
+                showLabel = showLabel,
             )
         }
     }
@@ -196,6 +213,7 @@ fun DockSlot(
     onLaunch: (InstalledApp, Rect) -> Unit,
     onMenu: (InstalledApp, Rect) -> Unit,
     onDragFinished: () -> Unit,
+    glyph: Dp = 34.dp,
     modifier: Modifier = Modifier,
 ) {
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -205,7 +223,7 @@ fun DockSlot(
     val highlighted = (drag.hovering as? gh.asanteman.launcher.ui.drag.DragTarget.Dock)?.slot == slot
     Box(
         modifier
-            .size(58.dp)
+            .size(glyph + 16.dp)
             .onGloballyPositioned { coords ->
                 coordinates.value = coords
                 bounds.dock[slot] = coords.boundsInWindow()
@@ -227,7 +245,7 @@ fun DockSlot(
             AppIconButton(
                 app = app,
                 style = style,
-                iconSize = 40.dp,
+                iconSize = glyph,
                 badge = badge,
                 hidden = hidden,
                 showLabel = false,

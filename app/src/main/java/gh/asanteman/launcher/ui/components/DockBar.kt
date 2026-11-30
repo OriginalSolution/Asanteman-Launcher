@@ -35,14 +35,36 @@ fun DockBar(
     onDragFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = if (style == DockStyle.PILL) RoundedCornerShape(999.dp) else RoundedCornerShape(22.dp)
+    val shape = if (style == DockStyle.PILL) RoundedCornerShape(999.dp) else RoundedCornerShape(10.dp)
+    val glyph = if (style == DockStyle.BAR) 22.dp else 34.dp
     val barModifier = modifier
         .fillMaxWidth()
-        .padding(horizontal = if (style == DockStyle.PILL) 28.dp else 14.dp, vertical = 6.dp)
-        .height(68.dp)
+        .padding(horizontal = if (style == DockStyle.PILL) 22.dp else 28.dp, vertical = 8.dp)
+        .height(if (style == DockStyle.PILL) 62.dp else 40.dp)
         .clip(shape)
-        .background(if (style == DockStyle.PILL) Ashanti.Glass else Ashanti.Panel)
-        .border(1.dp, Ashanti.Gold.copy(alpha = if (style == DockStyle.BAR) 0.85f else 0.55f), shape)
+        .background(
+            if (style == DockStyle.PILL) {
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(androidx.compose.ui.graphics.Color(0xF014100C), androidx.compose.ui.graphics.Color(0xF0070605)),
+                )
+            } else {
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color(0xFFF3E2B0),
+                        androidx.compose.ui.graphics.Color(0xFFD7B45A),
+                        androidx.compose.ui.graphics.Color(0xFF8C6420),
+                        androidx.compose.ui.graphics.Color(0xFFE6C98A),
+                    ),
+                )
+            },
+        )
+        .border(
+            if (style == DockStyle.PILL) 1.4.dp else 0.dp,
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Ashanti.GoldBright, Ashanti.GoldDeep),
+            ),
+            shape,
+        )
     Box(barModifier, contentAlignment = Alignment.Center) {
         Row(
             Modifier
@@ -62,6 +84,7 @@ fun DockBar(
                     onLaunch = onLaunch,
                     onMenu = onMenu,
                     onDragFinished = onDragFinished,
+                    glyph = glyph,
                 )
             }
         }

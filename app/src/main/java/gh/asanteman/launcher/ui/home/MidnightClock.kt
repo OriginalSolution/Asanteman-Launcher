@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,13 +26,18 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.tween
 import gh.asanteman.launcher.data.InstalledApp
 import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.logic.clockReading
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import gh.asanteman.launcher.R
 import gh.asanteman.launcher.ui.components.DockBar
+import gh.asanteman.launcher.ui.components.Wordmark
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.IconStyle
 import gh.asanteman.launcher.ui.components.SettingsButton
@@ -62,8 +68,15 @@ fun MidnightClockHome(
     Box(
         Modifier
             .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color.Black)
             .graphicsLayer { translationY = drawerProgress.value * 18.dp.toPx() },
     ) {
+        Image(
+            painter = painterResource(R.drawable.bg_midnight_skyline),
+            contentDescription = null,
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 78.dp),
+        )
         SettingsButton(
             onClick = onSettings,
             modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
@@ -71,9 +84,10 @@ fun MidnightClockHome(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Wordmark(Modifier.padding(top = 8.dp), size = 22.sp)
             MorphClock(
                 policy = policy,
                 modifier = Modifier

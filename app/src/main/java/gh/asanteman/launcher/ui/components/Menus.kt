@@ -9,7 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,44 +73,57 @@ private fun LotusActions(
             progress.animateTo(1f, tween((420 * policy.scale).toInt().coerceAtLeast(1)))
         }
     }
-    val density = LocalDensity.current
-    val origin = Offset(anchor.center.x - rootOrigin.x, anchor.top - rootOrigin.y)
-    val spreads = listOf(-78.dp, 0.dp, 78.dp).take(actions.size)
-    val tilts = listOf(-20f, 0f, 20f)
-    actions.forEachIndexed { index, action ->
-        val spread = spreads.getOrElse(index) { 0.dp }
-        val tilt = tilts.getOrElse(index) { 0f }
-        Box(
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
+            .graphicsLayer {
+                val fraction = progress.value
+                alpha = fraction
+                translationY = (1f - fraction) * 80.dp.toPx()
+            },
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Bottom,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(gh.asanteman.launcher.R.drawable.ornament_lotus_top),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(72.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+        )
+        Row(
             Modifier
-                .offset {
-                    val fraction = progress.value
-                    val rise = 28.dp.toPx() * (1f - fraction)
-                    IntOffset(
-                        (origin.x + with(density) { spread.toPx() } - 36.dp.toPx()).roundToInt(),
-                        (origin.y - 108.dp.toPx() + rise).roundToInt(),
-                    )
-                }
-                .size(72.dp, 108.dp)
-                .graphicsLayer {
-                    val threshold = index * 0.14f
-                    val local = if (policy.off) 1f else ((progress.value - threshold) / 0.55f).coerceIn(0f, 1f)
-                    alpha = local
-                    scaleX = local
-                    scaleY = local
-                    rotationZ = tilt * (1f - local * 0.15f)
-                }
-                .clickable(onClick = action.onClick),
-            contentAlignment = Alignment.TopCenter,
+                .fillMaxWidth()
+                .height(52.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(androidx.compose.ui.graphics.Color(0xFFF6E3A1), Ashanti.Gold, Ashanti.GoldDeep, Ashanti.GoldBright),
+                    ),
+                    RoundedCornerShape(999.dp),
+                )
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Canvas(Modifier.size(52.dp, 74.dp)) { drawPetal() }
-            Text(
-                text = action.label,
-                color = Ashanti.Ink,
-                fontSize = 9.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 28.dp).width(48.dp),
-            )
+            actions.forEachIndexed { index, action ->
+                if (index > 0) {
+                    Box(Modifier.width(1.dp).height(22.dp).background(Ashanti.GoldDeep.copy(alpha = 0.7f)))
+                }
+                Text(
+                    text = action.label,
+                    color = Ashanti.Ink,
+                    fontSize = 13.sp,
+                    fontFamily = gh.asanteman.launcher.ui.theme.Cinzel,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clickable(onClick = action.onClick).padding(vertical = 8.dp),
+                )
+            }
         }
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(gh.asanteman.launcher.R.drawable.ornament_lotus_bottom),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(96.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+        )
     }
 }
 

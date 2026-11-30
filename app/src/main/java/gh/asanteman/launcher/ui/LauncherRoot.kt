@@ -459,16 +459,9 @@ private fun DragGhost(
 @Composable
 private fun ThemeBackdrop(theme: ThemeId, policy: AnimPolicy) {
     val effectsReady = LocalEffectsReady.current
-    when (theme) {
-        ThemeId.MIDNIGHT -> Box(Modifier.fillMaxSize().background(Color.Black))
-        else -> {
-            val scrim = if (theme == ThemeId.GLASS) 0.30f else 0.58f
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)))
-            KenteLayer(alpha = if (theme == ThemeId.GLASS) 0.20f else 0.13f, running = effectsReady && !policy.off)
-            if (effectsReady && policy.particles >= 36) {
-                AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
-            }
-        }
+    Box(Modifier.fillMaxSize().background(Color.Black))
+    if (theme == ThemeId.ROYAL && effectsReady && policy.particles >= 36) {
+        AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
     }
 }
 

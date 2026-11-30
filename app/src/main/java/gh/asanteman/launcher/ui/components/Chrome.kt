@@ -121,13 +121,14 @@ fun PageDots(count: Int, selected: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Wordmark(modifier: Modifier = Modifier) {
+fun Wordmark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.TextUnit = 28.sp) {
     Text(
-        text = stringResource(R.string.wordmark),
-        color = Ashanti.Gold,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Light,
-        letterSpacing = 4.sp,
+        text = stringResource(R.string.app_name),
+        color = Ashanti.GoldBright,
+        fontSize = size,
+        fontFamily = gh.asanteman.launcher.ui.theme.Cinzel,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = 0.5.sp,
         modifier = modifier,
     )
 }

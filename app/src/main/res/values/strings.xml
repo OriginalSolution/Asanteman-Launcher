@@ -61,6 +61,10 @@
     <string name="weather">Weather</string>
     <string name="weather_placeholder">Forecast placeholder</string>
     <string name="music">Music</string>
+    <string name="now_playing">Now Playing</string>
+    <string name="weather_city">Los Angeles</string>
+    <string name="weather_temp">38°</string>
+    <string name="weather_condition">mostly sunny</string>
     <string name="nothing_playing">Nothing playing</string>
     <string name="unknown_track">Unknown title</string>
     <string name="play_pause">Play or pause</string>

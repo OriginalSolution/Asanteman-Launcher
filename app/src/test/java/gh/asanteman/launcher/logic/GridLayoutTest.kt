@@ -11,7 +11,7 @@ class GridLayoutTest {
         val height = GridLayout.pxToDp(1600, 320)
         assertEquals(360, width)
         assertEquals(800, height)
-        assertEquals(4, GridLayout.columns(width, GridDensity.REGULAR, ThemeId.CYLINDER))
+        assertEquals(3, GridLayout.columns(width, GridDensity.REGULAR, ThemeId.CYLINDER))
         assertEquals(5, GridLayout.rows(width, height, GridDensity.REGULAR, ThemeId.CYLINDER))
     }
 
@@ -28,7 +28,7 @@ class GridLayoutTest {
     @Test
     fun royalGoldPrefersFourByFiveOnAPhone() {
         assertEquals(4, GridLayout.columns(360, GridDensity.REGULAR, ThemeId.ROYAL))
-        assertEquals(5, GridLayout.rows(360, 800, GridDensity.REGULAR, ThemeId.ROYAL))
+        assertEquals(4, GridLayout.rows(360, 800, GridDensity.REGULAR, ThemeId.ROYAL))
     }
 
     @Test

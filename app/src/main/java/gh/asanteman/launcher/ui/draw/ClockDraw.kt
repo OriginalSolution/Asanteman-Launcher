@@ -68,15 +68,21 @@ private fun DrawScope.drawDigit(
         }
         if ((maxX - minX) + (maxY - minY) < width * 0.12f) continue
         val path = smooth(points)
+        val inner = smooth(insetPoints(points, 0.84f))
         drawPath(
             path,
-            Ashanti.Gold.copy(alpha = 0.30f),
-            style = Stroke(width = width * 0.09f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            Ashanti.Gold.copy(alpha = 0.28f),
+            style = Stroke(width = width * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
         drawPath(
             path,
             Ashanti.GoldBright,
-            style = Stroke(width = width * 0.028f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(width = width * 0.018f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        drawPath(
+            inner,
+            Ashanti.Gold,
+            style = Stroke(width = width * 0.014f, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }
@@ -90,6 +96,20 @@ private fun DrawScope.drawColon(left: Float, width: Float, height: Float, millis
     val r = width * 0.16f
     drawCircle(Ashanti.GoldBright.copy(alpha = pulse), r, Offset(cx, height * 0.36f))
     drawCircle(Ashanti.GoldBright.copy(alpha = pulse), r, Offset(cx, height * 0.64f))
+}
+
+private fun insetPoints(points: List<Offset>, scale: Float): List<Offset> {
+    var cx = 0f
+    var cy = 0f
+    for (point in points) {
+        cx += point.x
+        cy += point.y
+    }
+    cx /= points.size
+    cy /= points.size
+    return points.map { point ->
+        Offset(cx + (point.x - cx) * scale, cy + (point.y - cy) * scale)
+    }
 }
 
 private fun smooth(points: List<Offset>): Path {

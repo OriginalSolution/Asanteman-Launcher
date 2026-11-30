@@ -91,22 +91,31 @@ fun DrawScope.drawChevron() {
 
 fun DrawScope.drawDiscIcon(bitmap: ImageBitmap?) {
     val radius = size.minDimension / 2f
-    drawCircle(Color.Black.copy(alpha = 0.45f), radius = radius, center = center + Offset(0f, 2.dp.toPx()))
-    drawCircle(Ashanti.Black.copy(alpha = 0.82f), radius = radius * 0.96f)
+    drawCircle(Color.Black.copy(alpha = 0.55f), radius = radius, center = center + Offset(0f, 3.dp.toPx()))
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFFF8E7B0), Color(0xFFC8962E), Color(0xFF5C4312)),
+            center = center + Offset(-radius * 0.2f, -radius * 0.35f),
+            radius = radius * 1.2f,
+        ),
+        radius = radius,
+    )
+    drawCircle(Color(0xFF120E09), radius = radius * 0.78f)
     if (bitmap != null) {
-        val clip = Path().apply {
-            addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.78f))
-        }
-        clipPath(clip) {
-            drawImage(
-                bitmap,
-                dstOffset = IntOffset((center.x - radius * 0.78f).roundToInt(), (center.y - radius * 0.78f).roundToInt()),
-                dstSize = IntSize((radius * 1.56f).roundToInt(), (radius * 1.56f).roundToInt()),
-            )
-        }
+        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.70f)) }
+        clipPath(clip) { drawRealIcon(bitmap, radius * 0.70f) }
     }
-    drawCircle(Ashanti.Gold, radius = radius * 0.96f, style = Stroke(width = 1.6.dp.toPx()))
-    drawCircle(Ashanti.GoldBright.copy(alpha = 0.85f), radius = radius * 0.84f, style = Stroke(width = 0.8.dp.toPx()))
+    drawCircle(Color(0xFFF6E3A1), radius = radius * 0.90f, style = Stroke(width = 1.3.dp.toPx()))
+    drawCircle(Ashanti.GoldDeep, radius = radius * 0.97f, style = Stroke(width = 2.2.dp.toPx()))
+    drawArc(
+        color = Color.White.copy(alpha = 0.55f),
+        startAngle = 200f,
+        sweepAngle = 70f,
+        useCenter = false,
+        topLeft = Offset(radius * 0.35f, radius * 0.18f),
+        size = Size(radius * 1.2f, radius * 0.9f),
+        style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round),
+    )
 }
 
 fun DrawScope.drawLineIcon(bitmap: ImageBitmap?) {
@@ -117,7 +126,7 @@ fun DrawScope.drawLineIcon(bitmap: ImageBitmap?) {
     }
 }
 
-fun DrawScope.drawCoin(bitmap: ImageBitmap?) {
+fun DrawScope.drawCoin(bitmap: ImageBitmap?, rim: ImageBitmap? = null) {
     val radius = size.minDimension / 2f
     drawCircle(
         brush = Brush.radialGradient(
@@ -137,10 +146,15 @@ fun DrawScope.drawCoin(bitmap: ImageBitmap?) {
         radius = radius * 0.78f,
     )
     if (bitmap != null) {
-        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.62f)) }
-        clipPath(clip) {
-            drawRealIcon(bitmap, radius * 0.62f)
-        }
+        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.50f)) }
+        clipPath(clip) { drawRealIcon(bitmap, radius * 0.50f) }
+    }
+    if (rim != null) {
+        drawImage(
+            rim,
+            dstOffset = IntOffset((center.x - radius).roundToInt(), (center.y - radius).roundToInt()),
+            dstSize = IntSize((radius * 2f).roundToInt().coerceAtLeast(1), (radius * 2f).roundToInt().coerceAtLeast(1)),
+        )
     }
     val ticks = 40
     for (index in 0 until ticks) {

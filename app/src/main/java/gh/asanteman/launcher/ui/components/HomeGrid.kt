@@ -32,6 +32,7 @@ fun HomeGrid(
     onLaunch: (InstalledApp, Rect) -> Unit,
     onMenu: (InstalledApp, Rect) -> Unit,
     onDragFinished: () -> Unit,
+    showLabel: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val pageSize = columns * rows
@@ -70,6 +71,7 @@ fun HomeGrid(
                             onLaunch = onLaunch,
                             onMenu = onMenu,
                             onDragFinished = onDragFinished,
+                            showLabel = showLabel,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
