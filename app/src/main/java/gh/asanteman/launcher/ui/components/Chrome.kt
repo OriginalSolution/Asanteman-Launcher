@@ -52,6 +52,7 @@ import gh.asanteman.launcher.R
 import gh.asanteman.launcher.data.InstalledApp
 import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.ui.draw.drawChevron
+import gh.asanteman.launcher.ui.systemBarPadding
 import gh.asanteman.launcher.ui.draw.drawMark
 import gh.asanteman.launcher.ui.theme.Ashanti
 
@@ -151,11 +152,9 @@ fun AppDrawer(
         Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val fraction = progress.value
-                alpha = fraction
-                translationY = (1f - fraction) * size.height * 0.22f
+                translationY = (1f - progress.value) * size.height
             }
-            .background(Ashanti.Ink.copy(alpha = 0.96f))
+            .background(Ashanti.Ink)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -168,7 +167,7 @@ fun AppDrawer(
         Column(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .systemBarPadding()
                 .windowInsetsPadding(WindowInsets.ime)
                 .padding(top = 8.dp),
         ) {

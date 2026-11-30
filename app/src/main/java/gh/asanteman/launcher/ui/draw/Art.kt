@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -112,15 +111,9 @@ fun DrawScope.drawDiscIcon(bitmap: ImageBitmap?) {
 
 fun DrawScope.drawLineIcon(bitmap: ImageBitmap?) {
     val radius = size.minDimension / 2f
-    drawCircle(Ashanti.Gold.copy(alpha = 0.85f), radius = radius * 0.92f, style = Stroke(width = 1.dp.toPx()))
+    drawCircle(Ashanti.Gold.copy(alpha = 0.85f), radius = radius * 0.96f, style = Stroke(width = 1.2.dp.toPx()))
     if (bitmap != null) {
-        val inset = radius * 0.62f
-        drawImage(
-            bitmap,
-            dstOffset = IntOffset((center.x - inset).roundToInt(), (center.y - inset).roundToInt()),
-            dstSize = IntSize((inset * 2f).roundToInt(), (inset * 2f).roundToInt()),
-            colorFilter = ColorFilter.tint(Ashanti.GoldBright),
-        )
+        drawRealIcon(bitmap, radius * 0.72f)
     }
 }
 
@@ -144,15 +137,9 @@ fun DrawScope.drawCoin(bitmap: ImageBitmap?) {
         radius = radius * 0.78f,
     )
     if (bitmap != null) {
-        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.58f)) }
+        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.62f)) }
         clipPath(clip) {
-            val inset = radius * 0.58f
-            drawImage(
-                bitmap,
-                dstOffset = IntOffset((center.x - inset).roundToInt(), (center.y - inset).roundToInt()),
-                dstSize = IntSize((inset * 2).roundToInt(), (inset * 2).roundToInt()),
-                colorFilter = ColorFilter.tint(Color(0xFF3A2A0C)),
-            )
+            drawRealIcon(bitmap, radius * 0.62f)
         }
     }
     val ticks = 40
@@ -175,6 +162,18 @@ fun DrawScope.drawCoin(bitmap: ImageBitmap?) {
         topLeft = Offset(radius * 0.28f, radius * 0.16f),
         size = Size(radius * 1.35f, radius * 1.05f),
         style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
+    )
+}
+
+private fun DrawScope.drawRealIcon(bitmap: ImageBitmap, radius: Float) {
+    val side = (radius * 2f).roundToInt().coerceAtLeast(1)
+    drawImage(
+        bitmap,
+        dstOffset = IntOffset(
+            (center.x - radius).roundToInt(),
+            (center.y - radius).roundToInt(),
+        ),
+        dstSize = IntSize(side, side),
     )
 }
 

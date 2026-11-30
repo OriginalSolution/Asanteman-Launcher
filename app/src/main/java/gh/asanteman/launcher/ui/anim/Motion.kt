@@ -6,15 +6,34 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import gh.asanteman.launcher.logic.AnimIntensity
 import gh.asanteman.launcher.logic.AnimPolicy
 import kotlin.math.min
+
+val LocalEffectsReady = staticCompositionLocalOf { false }
+
+@Composable
+fun DeferredEffects(content: @Composable () -> Unit) {
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        delay(400)
+        ready = true
+    }
+    CompositionLocalProvider(LocalEffectsReady provides ready, content = content)
+}
 
 data class MotionState(
     val policy: AnimPolicy,

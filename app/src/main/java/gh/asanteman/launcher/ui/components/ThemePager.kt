@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import gh.asanteman.launcher.logic.AnimPolicy
+import gh.asanteman.launcher.ui.anim.LocalEffectsReady
 import kotlin.math.abs
 
 enum class PageMotion { CYLINDER, GLASS, ROYAL }
@@ -31,6 +32,7 @@ fun ThemePager(
     pageContent: @Composable (page: Int) -> Unit,
 ) {
     val count = pageCount.coerceAtLeast(1)
+    val effectsReady = LocalEffectsReady.current
     val state = rememberPagerState { count }
     LaunchedEffect(count) {
         val last = count - 1
@@ -65,7 +67,7 @@ fun ThemePager(
                                 scaleX = (1f - distance * 0.05f) * (1f + speed * 0.04f)
                                 scaleY = 1f - distance * 0.05f
                                 alpha = (1f - distance * 0.25f).coerceIn(0.45f, 1f)
-                                renderEffect = if (policy.blur && Build.VERSION.SDK_INT >= 31 && speed > 0.05f) {
+                                renderEffect = if (effectsReady && policy.blur && Build.VERSION.SDK_INT >= 31 && speed > 0.05f) {
                                     BlurEffect(speed * 16f, 0.6f, TileMode.Clamp)
                                 } else {
                                     null

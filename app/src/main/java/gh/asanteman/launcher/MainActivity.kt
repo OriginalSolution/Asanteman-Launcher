@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import gh.asanteman.launcher.ui.LauncherRoot
 import gh.asanteman.launcher.ui.LauncherViewModel
 import gh.asanteman.launcher.ui.theme.AsantemanTheme
@@ -23,11 +25,13 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             AsantemanTheme {
                 LauncherRoot(viewModel)
             }
         }
+        ViewCompat.requestApplyInsets(window.decorView)
     }
 
     override fun onResume() {

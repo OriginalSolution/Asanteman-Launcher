@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +52,8 @@ import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.logic.GridLayout
 import gh.asanteman.launcher.logic.ThemeId
 import gh.asanteman.launcher.ui.anim.AmbientMotes
+import gh.asanteman.launcher.ui.anim.DeferredEffects
+import gh.asanteman.launcher.ui.anim.LocalEffectsReady
 import gh.asanteman.launcher.ui.anim.LaunchBurst
 import gh.asanteman.launcher.ui.anim.rememberMotion
 import gh.asanteman.launcher.ui.components.ActionMenu
@@ -186,6 +187,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
 
     val style = iconStyle(settings.theme)
+    DeferredEffects {
     Box(
         Modifier
             .fillMaxSize()
@@ -198,7 +200,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         Box(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .systemBarPadding()
+                .graphicsLayer { alpha = if (drawerOpen) 0f else 1f },
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val widthDp = maxWidth.value.roundToInt()
@@ -302,7 +305,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 color = Ashanti.GoldBright,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 28.dp)
+                    .topBarPadding()
+                    .padding(top = 8.dp)
                     .onGloballyPositioned { bounds.remove = it.boundsInWindow() }
                     .border(1.dp, Ashanti.Gold, RoundedCornerShape(999.dp))
                     .background(Ashanti.Ink.copy(alpha = 0.8f), RoundedCornerShape(999.dp))
@@ -379,6 +383,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             )
         }
     }
+    }
 }
 
 @Composable
@@ -453,13 +458,14 @@ private fun DragGhost(
 
 @Composable
 private fun ThemeBackdrop(theme: ThemeId, policy: AnimPolicy) {
+    val effectsReady = LocalEffectsReady.current
     when (theme) {
         ThemeId.MIDNIGHT -> Box(Modifier.fillMaxSize().background(Color.Black))
         else -> {
             val scrim = if (theme == ThemeId.GLASS) 0.30f else 0.58f
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)))
-            KenteLayer(alpha = if (theme == ThemeId.GLASS) 0.20f else 0.13f, running = !policy.off)
-            if (policy.particles >= 36) {
+            KenteLayer(alpha = if (theme == ThemeId.GLASS) 0.20f else 0.13f, running = effectsReady && !policy.off)
+            if (effectsReady && policy.particles >= 36) {
                 AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
             }
         }

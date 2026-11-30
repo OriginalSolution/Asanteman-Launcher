@@ -40,6 +40,7 @@ import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
 import gh.asanteman.launcher.ui.draw.drawMorphClock
 import gh.asanteman.launcher.ui.draw.drawSkyline
+import gh.asanteman.launcher.ui.anim.LocalEffectsReady
 import gh.asanteman.launcher.ui.theme.Ashanti
 import kotlinx.coroutines.isActive
 import java.util.Calendar
@@ -78,11 +79,12 @@ fun MidnightClockHome(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(top = 28.dp, bottom = 8.dp),
+                    .padding(top = 12.dp, bottom = 8.dp),
             )
             val skyline = remember { mutableLongStateOf(0L) }
-            LaunchedEffect(policy.off) {
-                if (policy.off) return@LaunchedEffect
+            val effectsReady = LocalEffectsReady.current
+            LaunchedEffect(policy.off, effectsReady) {
+                if (policy.off || !effectsReady) return@LaunchedEffect
                 while (isActive) {
                     withFrameNanos { skyline.longValue = it }
                 }

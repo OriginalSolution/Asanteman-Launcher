@@ -33,6 +33,7 @@ import gh.asanteman.launcher.logic.GridDensity
 import gh.asanteman.launcher.logic.IconSize
 import gh.asanteman.launcher.logic.LauncherSettings
 import gh.asanteman.launcher.logic.ThemeId
+import gh.asanteman.launcher.ui.systemBarPadding
 import gh.asanteman.launcher.ui.theme.Ashanti
 
 @Composable
@@ -57,8 +58,9 @@ fun SettingsScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .systemBarPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_title), color = Ashanti.GoldBright, fontSize = 28.sp, fontWeight = FontWeight.Light)

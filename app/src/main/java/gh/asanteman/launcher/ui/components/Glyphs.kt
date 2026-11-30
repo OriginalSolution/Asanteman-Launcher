@@ -3,8 +3,8 @@ package gh.asanteman.launcher.ui.components
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +19,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -53,6 +57,7 @@ import gh.asanteman.launcher.ui.draw.drawCoin
 import gh.asanteman.launcher.ui.draw.drawDiscIcon
 import gh.asanteman.launcher.ui.draw.drawLineIcon
 import gh.asanteman.launcher.ui.theme.Ashanti
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class IconStyle { DISC, COIN, LINE }
 
@@ -61,6 +66,8 @@ fun rememberAppIcon(key: AppKey): ImageBitmap? {
     val context = LocalContext.current
     var image by remember(key) { mutableStateOf(IconCache.peek(key)) }
     LaunchedEffect(key) {
+        if (image != null) return@LaunchedEffect
+        withFrameNanos { }
         image = IconCache.load(context, key)
     }
     return image
@@ -273,25 +280,22 @@ private fun AppIconButton(
                 onLongClick(description) { onMenu(); true }
             }
             .pointerInput(app.key) {
-                detectTapGestures(
-                    onTap = { onLaunch() },
+                detectTapLongPressOrDrag(
+                    onTap = onLaunch,
                     onLongPress = {
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         onMenu()
                     },
-                )
-            }
-            .pointerInput(app.key) {
-                detectDragGesturesAfterLongPress(
                     onDragStart = { local ->
-                        val window = coordinates()?.localToWindow(local) ?: return@detectDragGesturesAfterLongPress
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        onDragStart(window)
+                        val window = coordinates()?.localToWindow(local)
+                        if (window != null) onDragStart(window)
                     },
-                    onDrag = { change, _ ->
-                        val window = coordinates()?.localToWindow(change.position) ?: return@detectDragGesturesAfterLongPress
-                        onDrag(window)
-                        change.consume()
+                    onDrag = { change ->
+                        val window = coordinates()?.localToWindow(change.position)
+                        if (window != null) {
+                            onDrag(window)
+                            change.consume()
+                        }
                     },
                     onDragEnd = onDragEnd,
                     onDragCancel = onDragCancel,
@@ -319,6 +323,74 @@ private fun AppIconButton(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
             )
+        }
+    }
+}
+
+/**
+ * One pointer stream so a still long-press opens the menu and a long-press
+ * that then moves starts a drag. Two stacked detectors drop the still press.
+ */
+private suspend fun PointerInputScope.detectTapLongPressOrDrag(
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    onDragStart: (Offset) -> Unit,
+    onDrag: (PointerInputChange) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val pointerId = down.id
+        val origin = down.position
+        val slop = viewConfiguration.touchSlop
+        var movedEarly = false
+        var aborted = false
+        val releasedEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == pointerId }
+                if (change == null || change.isConsumed) {
+                    aborted = true
+                    return@withTimeoutOrNull null
+                }
+                if (!change.pressed) return@withTimeoutOrNull change
+                if ((change.position - origin).getDistance() > slop) {
+                    movedEarly = true
+                    return@withTimeoutOrNull null
+                }
+            }
+            @Suppress("UNREACHABLE_CODE")
+            null
+        }
+        if (movedEarly || aborted) return@awaitEachGesture
+        if (releasedEarly != null) {
+            onTap()
+            return@awaitEachGesture
+        }
+        onLongPress()
+        var dragging = false
+        try {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == pointerId }
+                if (change == null || !change.pressed) {
+                    if (dragging) onDragEnd()
+                    return@awaitEachGesture
+                }
+                val traveled = (change.position - origin).getDistance()
+                if (!dragging && traveled > slop) {
+                    dragging = true
+                    change.consume()
+                    onDragStart(change.position)
+                } else if (dragging) {
+                    change.consume()
+                    onDrag(change)
+                }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            if (dragging) onDragCancel()
+            throw cancelled
         }
     }
 }
