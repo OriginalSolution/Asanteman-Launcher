@@ -1,0 +1,171 @@
+package gh.asanteman.launcher.data
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import gh.asanteman.launcher.logic.AppKey
+import gh.asanteman.launcher.logic.AnimIntensity
+import gh.asanteman.launcher.logic.GridDensity
+import gh.asanteman.launcher.logic.HomeLayout
+import gh.asanteman.launcher.logic.IconSize
+import gh.asanteman.launcher.logic.LauncherSettings
+import gh.asanteman.launcher.logic.ThemeId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class LauncherRepository(context: Context) {
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var reloadJob: Job? = null
+
+    private val _apps = MutableStateFlow<List<InstalledApp>>(emptyList())
+    private val _home = MutableStateFlow<List<AppKey>>(emptyList())
+    private val _dock = MutableStateFlow<List<AppKey?>>(List(HomeLayout.DOCK_SLOTS) { null })
+    private val _settings = MutableStateFlow(LauncherSettings())
+
+    val apps: StateFlow<List<InstalledApp>> = _apps.asStateFlow()
+    val home: StateFlow<List<AppKey>> = _home.asStateFlow()
+    val dock: StateFlow<List<AppKey?>> = _dock.asStateFlow()
+    val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
+
+    init {
+        _settings.value = readSettings()
+        val (home, dock) = HomeLayout.decode(prefs.getString(KEY_LAYOUT, null))
+        _home.value = home
+        _dock.value = HomeLayout.normalize(dock)
+        reload()
+    }
+
+    fun reload() {
+        reloadJob?.cancel()
+        reloadJob = scope.launch {
+            delay(160)
+            val installed = withContext(Dispatchers.IO) { queryApps() }
+            applyInstalled(installed)
+        }
+    }
+
+    fun updateSettings(transform: (LauncherSettings) -> LauncherSettings) {
+        _settings.value = transform(_settings.value)
+        persistSettings()
+    }
+
+    fun addToHome(key: AppKey): Boolean {
+        val next = HomeLayout.add(_home.value, key)
+        if (next == _home.value) return false
+        _home.value = next
+        persistLayout()
+        return true
+    }
+
+    fun removeFromHome(key: AppKey) {
+        _home.value = HomeLayout.remove(_home.value, key)
+        persistLayout()
+    }
+
+    fun moveHome(from: Int, to: Int) {
+        _home.value = HomeLayout.move(_home.value, from, to)
+        persistLayout()
+    }
+
+    fun pinDock(slot: Int, key: AppKey) {
+        _dock.value = HomeLayout.pin(_dock.value, slot, key)
+        persistLayout()
+    }
+
+    fun swapDock(from: Int, to: Int) {
+        _dock.value = HomeLayout.swapDock(_dock.value, from, to)
+        persistLayout()
+    }
+
+    fun clearDock(slot: Int) {
+        _dock.value = HomeLayout.clearSlot(_dock.value, slot)
+        persistLayout()
+    }
+
+    private fun applyInstalled(installed: List<InstalledApp>) {
+        _apps.value = installed
+        val available = installed.map { it.key }.toSet()
+        var home = _home.value
+        var dock = _dock.value
+        val seeded = prefs.getBoolean(KEY_SEEDED, false)
+        if (!seeded && home.isEmpty() && dock.all { it == null }) {
+            home = installed.map { it.key }
+            dock = HomeLayout.seedDock(home)
+            prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+        }
+        val cleared = HomeLayout.clearMissing(home, dock, available)
+        val known = cleared.first.toSet()
+        val arrived = installed.map { it.key }.filter { it !in known }
+        _home.value = cleared.first + arrived
+        _dock.value = cleared.second
+        persistLayout()
+    }
+
+    private fun queryApps(): List<InstalledApp> {
+        val pm = appContext.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolved = if (Build.VERSION.SDK_INT >= 33) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }
+        val self = appContext.packageName
+        return resolved.mapNotNull { info ->
+            val activity = info.activityInfo ?: return@mapNotNull null
+            if (activity.packageName == self) return@mapNotNull null
+            val key = AppKey(activity.packageName, activity.name)
+            val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: activity.packageName
+            InstalledApp(key, label)
+        }.distinctBy { it.key }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    private fun persistLayout() {
+        prefs.edit().putString(KEY_LAYOUT, HomeLayout.encode(_home.value, _dock.value)).apply()
+    }
+
+    private fun readSettings(): LauncherSettings = LauncherSettings(
+        theme = ThemeId.fromStored(prefs.getString(KEY_THEME, null)),
+        iconSize = IconSize.fromStored(prefs.getString(KEY_ICON, null)),
+        grid = GridDensity.fromStored(prefs.getString(KEY_GRID, null)),
+        animation = AnimIntensity.fromStored(prefs.getString(KEY_ANIM, null)),
+        badges = prefs.getBoolean(KEY_BADGES, false),
+        dismissedHomePrompt = prefs.getBoolean(KEY_PROMPT, false),
+    )
+
+    private fun persistSettings() {
+        val value = _settings.value
+        prefs.edit()
+            .putString(KEY_THEME, value.theme.name)
+            .putString(KEY_ICON, value.iconSize.name)
+            .putString(KEY_GRID, value.grid.name)
+            .putString(KEY_ANIM, value.animation.name)
+            .putBoolean(KEY_BADGES, value.badges)
+            .putBoolean(KEY_PROMPT, value.dismissedHomePrompt)
+            .apply()
+    }
+
+    private companion object {
+        const val PREFS = "asanteman"
+        const val KEY_LAYOUT = "layout"
+        const val KEY_SEEDED = "seeded"
+        const val KEY_THEME = "theme"
+        const val KEY_ICON = "icon"
+        const val KEY_GRID = "grid"
+        const val KEY_ANIM = "anim"
+        const val KEY_BADGES = "badges"
+        const val KEY_PROMPT = "prompt_dismissed"
+    }
+}

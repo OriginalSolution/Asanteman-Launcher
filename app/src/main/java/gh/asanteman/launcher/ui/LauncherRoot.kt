@@ -1,0 +1,521 @@
+package gh.asanteman.launcher.ui
+
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gh.asanteman.launcher.R
+import gh.asanteman.launcher.data.InstalledApp
+import gh.asanteman.launcher.logic.AnimPolicy
+import gh.asanteman.launcher.logic.GridLayout
+import gh.asanteman.launcher.logic.ThemeId
+import gh.asanteman.launcher.ui.anim.AmbientMotes
+import gh.asanteman.launcher.ui.anim.LaunchBurst
+import gh.asanteman.launcher.ui.anim.rememberMotion
+import gh.asanteman.launcher.ui.components.ActionMenu
+import gh.asanteman.launcher.ui.components.AppDrawer
+import gh.asanteman.launcher.ui.components.AppGlyph
+import gh.asanteman.launcher.ui.components.IconStyle
+import gh.asanteman.launcher.ui.components.MenuAction
+import gh.asanteman.launcher.ui.components.rememberAppIcon
+import gh.asanteman.launcher.ui.drag.BoundsRegistry
+import gh.asanteman.launcher.ui.drag.DragController
+import gh.asanteman.launcher.ui.drag.DragOrigin
+import gh.asanteman.launcher.ui.drag.DragTarget
+import gh.asanteman.launcher.ui.draw.drawKente
+import gh.asanteman.launcher.ui.home.FloatingGlassHome
+import gh.asanteman.launcher.ui.home.GoldenCylinderHome
+import gh.asanteman.launcher.ui.home.MidnightClockHome
+import gh.asanteman.launcher.ui.home.RoyalGoldHome
+import gh.asanteman.launcher.ui.settings.SettingsScreen
+import gh.asanteman.launcher.ui.theme.Ashanti
+import kotlinx.coroutines.isActive
+import kotlin.math.roundToInt
+
+private data class MenuRequest(
+    val app: InstalledApp,
+    val anchor: Rect,
+    val fromHome: Boolean,
+    val dockSlot: Int?,
+)
+
+private data class LaunchRequest(val app: InstalledApp, val anchor: Rect)
+
+@Composable
+fun LauncherRoot(viewModel: LauncherViewModel) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val home by viewModel.home.collectAsStateWithLifecycle()
+    val dock by viewModel.dock.collectAsStateWithLifecycle()
+    val badges by viewModel.badges.collectAsStateWithLifecycle()
+    val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
+    val isDefault by viewModel.isDefault.collectAsStateWithLifecycle()
+    val pulse by viewModel.homePulse.collectAsStateWithLifecycle()
+    val motion = rememberMotion(settings.animation)
+    val context = LocalContext.current
+
+    val byKey = remember(apps) { apps.associateBy { it.key } }
+    val homeApps = remember(home, byKey) { home.mapNotNull { byKey[it] } }
+    val dockApps = remember(dock, byKey) { dock.map { key -> key?.let { byKey[it] } } }
+
+    var drawerOpen by remember { mutableStateOf(false) }
+    var drawerMounted by remember { mutableStateOf(false) }
+    var drawerQuery by remember { mutableStateOf("") }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<MenuRequest?>(null) }
+    var launch by remember { mutableStateOf<LaunchRequest?>(null) }
+    var resetSignal by remember { mutableIntStateOf(0) }
+    val drag = remember { DragController() }
+    val bounds = remember { BoundsRegistry() }
+    val drawerProgress = remember { Animatable(0f) }
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    var rootSize by remember { mutableStateOf(IntSize.Zero) }
+
+    LaunchedEffect(pulse) {
+        if (pulse > 0) {
+            drawerOpen = false
+            settingsOpen = false
+            menu = null
+            drag.cancel()
+            resetSignal += 1
+        }
+    }
+    LaunchedEffect(drawerOpen, motion.policy.off) {
+        if (drawerOpen) {
+            drawerMounted = true
+            if (motion.policy.off) drawerProgress.snapTo(1f) else {
+                drawerProgress.animateTo(1f, tween((460 * motion.policy.scale).toInt().coerceAtLeast(1)))
+            }
+        } else if (drawerMounted) {
+            if (motion.policy.off) drawerProgress.snapTo(0f) else {
+                drawerProgress.animateTo(0f, tween((260 * motion.policy.scale).toInt().coerceAtLeast(1)))
+            }
+            drawerMounted = false
+        }
+    }
+    LaunchedEffect(drag.active) {
+        if (drag.active) menu = null
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            settingsOpen -> settingsOpen = false
+            menu != null -> menu = null
+            drawerOpen -> drawerOpen = false
+            else -> resetSignal += 1
+        }
+    }
+
+    fun badgeOf(packageName: String): Int = if (settings.badges) badges[packageName] ?: 0 else 0
+
+    fun openApp(app: InstalledApp, anchor: Rect) {
+        if (launch != null) return
+        menu = null
+        if (motion.policy.off) {
+            AppActions.launch(context, app.key)
+        } else {
+            launch = LaunchRequest(app, anchor)
+        }
+    }
+
+    fun openDockMenu(app: InstalledApp, rect: Rect) {
+        val slot = dockApps.indexOfFirst { it?.key == app.key }
+        menu = MenuRequest(app, rect, fromHome = false, dockSlot = slot.takeIf { it >= 0 })
+    }
+
+    fun finishDrag() {
+        val drop = drag.finish() ?: return
+        when (val target = drop.target) {
+            null -> Unit
+            DragTarget.Remove -> when (val origin = drop.origin) {
+                is DragOrigin.Home -> viewModel.removeFromHome(drop.key)
+                is DragOrigin.Dock -> viewModel.clearDock(origin.slot)
+            }
+            is DragTarget.Home -> {
+                val origin = drop.origin
+                if (origin is DragOrigin.Home) viewModel.moveHome(origin.index, target.index)
+            }
+            is DragTarget.Dock -> when (val origin = drop.origin) {
+                is DragOrigin.Dock -> viewModel.swapDock(origin.slot, target.slot)
+                is DragOrigin.Home -> viewModel.pinDock(target.slot, drop.key)
+            }
+        }
+    }
+
+    val style = iconStyle(settings.theme)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                rootOrigin = coords.positionInWindow()
+                rootSize = coords.size
+            },
+    ) {
+        ThemeBackdrop(settings.theme, motion.policy)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val widthDp = maxWidth.value.roundToInt()
+                val heightDp = maxHeight.value.roundToInt()
+                val columns = GridLayout.columns(widthDp, settings.grid, settings.theme)
+                val rows = GridLayout.rows(widthDp, heightDp, settings.grid, settings.theme)
+                val iconSize = GridLayout.iconSizeDp(settings.iconSize).dp
+                when (settings.theme) {
+                    ThemeId.CYLINDER -> GoldenCylinderHome(
+                        apps = homeApps,
+                        dock = dockApps,
+                        columns = columns,
+                        rows = rows,
+                        iconSize = iconSize,
+                        policy = motion.policy,
+                        drag = drag,
+                        bounds = bounds,
+                        resetSignal = resetSignal,
+                        badgeOf = ::badgeOf,
+                        onLaunch = ::openApp,
+                        onMenu = { app, rect -> menu = MenuRequest(app, rect, fromHome = true, dockSlot = null) },
+                        onDockMenu = ::openDockMenu,
+                        onOpenDrawer = { drawerQuery = ""; drawerOpen = true },
+                        onSettings = { settingsOpen = true },
+                        onDragFinished = ::finishDrag,
+                    )
+                    ThemeId.GLASS -> FloatingGlassHome(
+                        apps = homeApps,
+                        dock = dockApps,
+                        columns = columns,
+                        rows = rows,
+                        iconSize = iconSize,
+                        policy = motion.policy,
+                        nowPlaying = nowPlaying,
+                        drag = drag,
+                        bounds = bounds,
+                        resetSignal = resetSignal,
+                        badgeOf = ::badgeOf,
+                        onLaunch = ::openApp,
+                        onMenu = { app, rect -> menu = MenuRequest(app, rect, fromHome = true, dockSlot = null) },
+                        onDockMenu = ::openDockMenu,
+                        onOpenDrawer = { query ->
+                            drawerQuery = query
+                            drawerOpen = true
+                        },
+                        onSettings = { settingsOpen = true },
+                        onTogglePlayback = viewModel::togglePlayback,
+                        onDragFinished = ::finishDrag,
+                    )
+                    ThemeId.MIDNIGHT -> MidnightClockHome(
+                        dock = dockApps,
+                        policy = motion.policy,
+                        drag = drag,
+                        bounds = bounds,
+                        drawerProgress = drawerProgress,
+                        badgeOf = ::badgeOf,
+                        onLaunch = ::openApp,
+                        onMenu = { app, rect ->
+                            val slot = dockApps.indexOfFirst { it?.key == app.key }
+                            menu = MenuRequest(app, rect, fromHome = false, dockSlot = slot.takeIf { it >= 0 })
+                        },
+                        onOpenDrawer = { drawerQuery = ""; drawerOpen = true },
+                        onSettings = { settingsOpen = true },
+                        onDragFinished = ::finishDrag,
+                    )
+                    ThemeId.ROYAL -> RoyalGoldHome(
+                        apps = homeApps,
+                        dock = dockApps,
+                        columns = columns,
+                        rows = rows,
+                        iconSize = iconSize,
+                        policy = motion.policy,
+                        drag = drag,
+                        bounds = bounds,
+                        resetSignal = resetSignal,
+                        badgeOf = ::badgeOf,
+                        onLaunch = ::openApp,
+                        onMenu = { app, rect -> menu = MenuRequest(app, rect, fromHome = true, dockSlot = null) },
+                        onDockMenu = ::openDockMenu,
+                        onOpenDrawer = { drawerQuery = ""; drawerOpen = true },
+                        onSettings = { settingsOpen = true },
+                        onDragFinished = ::finishDrag,
+                    )
+                }
+                if (!isDefault && !settings.dismissedHomePrompt && !drawerOpen && !settingsOpen) {
+                    HomePrompt(
+                        onSet = { (context as? Activity)?.let(HomeRole::request) },
+                        onLater = viewModel::dismissHomePrompt,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 20.dp, end = 20.dp),
+                    )
+                }
+            }
+        }
+
+        if (drag.active) {
+            DisposableEffect(Unit) {
+                onDispose { bounds.remove = null }
+            }
+            Text(
+                text = stringResource(R.string.remove),
+                color = Ashanti.GoldBright,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 28.dp)
+                    .onGloballyPositioned { bounds.remove = it.boundsInWindow() }
+                    .border(1.dp, Ashanti.Gold, RoundedCornerShape(999.dp))
+                    .background(Ashanti.Ink.copy(alpha = 0.8f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+            )
+            DragGhost(drag = drag, apps = byKey, style = style, rootOrigin = rootOrigin)
+        }
+
+        val request = menu
+        if (request != null) {
+            val lotus = settings.theme == ThemeId.ROYAL && request.fromHome
+            val actions = buildMenu(request, lotus, viewModel, context) { menu = null }
+            ActionMenu(
+                anchor = request.anchor,
+                rootOrigin = rootOrigin,
+                rootSize = rootSize,
+                lotus = lotus,
+                policy = motion.policy,
+                actions = actions,
+                onDismiss = { menu = null },
+            )
+        }
+
+        if (drawerMounted) {
+            AppDrawer(
+                apps = apps,
+                query = drawerQuery,
+                onQuery = { drawerQuery = it },
+                progress = drawerProgress,
+                policy = motion.policy,
+                style = style,
+                badgeOf = ::badgeOf,
+                onLaunch = ::openApp,
+                onMenu = { app, rect -> menu = MenuRequest(app, rect, fromHome = false, dockSlot = null) },
+                onSettings = {
+                    drawerOpen = false
+                    settingsOpen = true
+                },
+            )
+        }
+
+        if (settingsOpen) {
+            SettingsScreen(
+                settings = settings,
+                systemScale = motion.systemScale,
+                isDefault = isDefault,
+                onTheme = viewModel::setTheme,
+                onIconSize = viewModel::setIconSize,
+                onGrid = viewModel::setGrid,
+                onAnimation = viewModel::setAnimation,
+                onBadges = { enabled ->
+                    viewModel.setBadges(enabled)
+                    if (enabled && !AppActions.listenerEnabled(context)) {
+                        AppActions.notificationAccess(context)
+                    }
+                },
+                onRequestHome = { (context as? Activity)?.let(HomeRole::request) },
+                onClose = { settingsOpen = false },
+            )
+        }
+
+        launch?.let { pending ->
+            LaunchBurst(
+                app = pending.app,
+                anchor = pending.anchor,
+                rootOrigin = rootOrigin,
+                rootSize = rootSize,
+                policy = motion.policy,
+                style = style,
+                onFinished = {
+                    launch = null
+                    AppActions.launch(context, pending.app.key)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun buildMenu(
+    request: MenuRequest,
+    lotus: Boolean,
+    viewModel: LauncherViewModel,
+    context: android.content.Context,
+    dismiss: () -> Unit,
+): List<MenuAction> {
+    val already = stringResource(R.string.already_home)
+    val actions = mutableListOf(
+        MenuAction(stringResource(R.string.app_info)) {
+            AppActions.info(context, request.app.key)
+            dismiss()
+        },
+        MenuAction(stringResource(R.string.uninstall)) {
+            AppActions.uninstall(context, request.app.key)
+            dismiss()
+        },
+        MenuAction(stringResource(R.string.add_to_home)) {
+            if (!viewModel.addToHome(request.app.key)) {
+                Toast.makeText(context, already, Toast.LENGTH_SHORT).show()
+            }
+            dismiss()
+        },
+    )
+    if (!lotus && request.fromHome) {
+        actions += MenuAction(stringResource(R.string.remove_from_home)) {
+            viewModel.removeFromHome(request.app.key)
+            dismiss()
+        }
+    }
+    val slot = request.dockSlot
+    if (!lotus && slot != null) {
+        actions += MenuAction(stringResource(R.string.remove_from_dock)) {
+            viewModel.clearDock(slot)
+            dismiss()
+        }
+    }
+    return actions
+}
+
+@Composable
+private fun DragGhost(
+    drag: DragController,
+    apps: Map<gh.asanteman.launcher.logic.AppKey, InstalledApp>,
+    style: IconStyle,
+    rootOrigin: Offset,
+) {
+    val key = drag.key ?: return
+    val app = apps[key] ?: return
+    val bitmap = rememberAppIcon(key)
+    Box(
+        Modifier
+            .offset {
+                val half = 28.dp.toPx()
+                IntOffset(
+                    (drag.pointer.x - rootOrigin.x - half).roundToInt(),
+                    (drag.pointer.y - rootOrigin.y - half).roundToInt(),
+                )
+            }
+            .graphicsLayer {
+                scaleX = 1.08f
+                scaleY = 1.08f
+                alpha = 0.92f
+            },
+    ) {
+        AppGlyph(label = app.label, bitmap = bitmap, style = style, badge = 0, iconSize = 56.dp)
+    }
+}
+
+@Composable
+private fun ThemeBackdrop(theme: ThemeId, policy: AnimPolicy) {
+    when (theme) {
+        ThemeId.MIDNIGHT -> Box(Modifier.fillMaxSize().background(Color.Black))
+        else -> {
+            val scrim = if (theme == ThemeId.GLASS) 0.30f else 0.58f
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)))
+            KenteLayer(alpha = if (theme == ThemeId.GLASS) 0.20f else 0.13f, running = !policy.off)
+            if (policy.particles >= 36) {
+                AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+}
+
+@Composable
+private fun KenteLayer(alpha: Float, running: Boolean) {
+    var frame by remember { mutableStateOf(0L) }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        while (isActive) {
+            withFrameNanos { frame = it }
+        }
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val phase = if (running && frame != 0L) (frame / 1_000_000_000f) % 120f else 0f
+        drawKente(phase, alpha)
+    }
+}
+
+@Composable
+private fun HomePrompt(onSet: () -> Unit, onLater: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .background(Ashanti.Ink.copy(alpha = 0.88f), RoundedCornerShape(20.dp))
+            .border(1.dp, Ashanti.Gold, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.set_as_home_title), color = Ashanti.GoldBright, fontSize = 16.sp)
+        Text(
+            stringResource(R.string.set_as_home_body),
+            color = Ashanti.Ivory.copy(alpha = 0.85f),
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+        )
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(R.string.not_now),
+                color = Ashanti.GoldDim,
+                modifier = Modifier.clickable(onClick = onLater).padding(8.dp),
+            )
+            Text(
+                stringResource(R.string.set_as_home_action),
+                color = Ashanti.GoldBright,
+                modifier = Modifier.clickable(onClick = onSet).padding(8.dp),
+            )
+        }
+    }
+}
+
+private fun iconStyle(theme: ThemeId): IconStyle = when (theme) {
+    ThemeId.CYLINDER -> IconStyle.DISC
+    ThemeId.GLASS, ThemeId.MIDNIGHT -> IconStyle.LINE
+    ThemeId.ROYAL -> IconStyle.COIN
+}
