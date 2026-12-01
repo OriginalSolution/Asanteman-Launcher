@@ -176,30 +176,37 @@ fun AppDrawer(
                 .windowInsetsPadding(WindowInsets.ime)
                 .padding(top = 8.dp),
         ) {
-            BasicTextField(
-                value = query,
-                onValueChange = onQuery,
-                singleLine = true,
-                textStyle = TextStyle(color = Ashanti.Ivory, fontSize = 16.sp),
-                cursorBrush = SolidColor(Ashanti.Gold),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions.Default,
-                modifier = Modifier
+            Row(
+                Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Ashanti.Black)
-                    .border(1.dp, Ashanti.Gold.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                decorationBox = { inner ->
-                    Box {
-                        if (query.isEmpty()) {
-                            Text(stringResource(R.string.search_apps), color = Ashanti.GoldDim, fontSize = 16.sp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQuery,
+                    singleLine = true,
+                    textStyle = TextStyle(color = Ashanti.Ivory, fontSize = 16.sp),
+                    cursorBrush = SolidColor(Ashanti.Gold),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions.Default,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Ashanti.Black)
+                        .border(1.dp, Ashanti.Gold.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (query.isEmpty()) {
+                                Text(stringResource(R.string.search_apps), color = Ashanti.GoldDim, fontSize = 16.sp)
+                            }
+                            inner()
                         }
-                        inner()
-                    }
-                },
-            )
+                    },
+                )
+                SettingsButton(onSettings, Modifier.padding(start = 8.dp))
+            }
             if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.no_matches), color = Ashanti.GoldDim)
@@ -226,16 +233,6 @@ fun AppDrawer(
                     }
                 }
             }
-            Text(
-                text = stringResource(R.string.settings),
-                color = Ashanti.Gold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onSettings)
-                    .padding(16.dp),
-                fontSize = 14.sp,
-                letterSpacing = 1.sp,
-            )
         }
     }
 }

@@ -171,17 +171,15 @@ fun SettingsScreen(
             color = Ashanti.GoldDim,
             fontSize = 13.sp,
         )
-        if (!isDefault) {
-            Box(
-                Modifier
-                    .padding(top = 10.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .border(1.dp, Ashanti.Gold, RoundedCornerShape(999.dp))
-                    .clickable(onClick = onRequestHome)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.set_as_home_action), color = Ashanti.GoldBright)
-            }
+        Box(
+            Modifier
+                .padding(top = 10.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .border(1.dp, Ashanti.Gold, RoundedCornerShape(999.dp))
+                .clickable(onClick = onRequestHome)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Text(stringResource(R.string.set_as_home_action), color = Ashanti.GoldBright)
         }
 
         Section(stringResource(R.string.section_about))

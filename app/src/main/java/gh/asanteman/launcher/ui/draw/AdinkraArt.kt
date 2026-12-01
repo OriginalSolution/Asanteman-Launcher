@@ -13,7 +13,7 @@ import gh.asanteman.launcher.logic.Adinkra
 
 enum class AdinkraFinish { EMBOSSED, GLASS, NEON }
 
-val LocalCoinAdinkra = staticCompositionLocalOf { true }
+val LocalCoinAdinkra = staticCompositionLocalOf { false }
 val LocalAdinkraFinish = staticCompositionLocalOf { AdinkraFinish.EMBOSSED }
 
 fun Adinkra.drawable(): Int = when (this) {

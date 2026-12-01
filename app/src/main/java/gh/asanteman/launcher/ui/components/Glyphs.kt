@@ -309,6 +309,7 @@ private fun AppIconButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
+            .fillMaxWidth()
             .semantics {
                 role = Role.Button
                 contentDescription = description
@@ -366,9 +367,12 @@ private fun AppIconButton(
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Serif,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 3.dp, start = 1.dp, end = 1.dp),
             )
         }
     }

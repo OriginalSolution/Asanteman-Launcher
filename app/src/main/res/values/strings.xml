@@ -18,9 +18,9 @@
     <string name="remove">Remove</string>
     <string name="dock_empty">Empty dock slot</string>
     <string name="launch_app">Launch %1$s</string>
-    <string name="set_as_home_title">Make Asanteman your home</string>
-    <string name="set_as_home_body">It will open when you press the home button, with the system wallpaper still behind it.</string>
-    <string name="set_as_home_action">Set as home</string>
+    <string name="set_as_home_title">Set Asanteman as default home</string>
+    <string name="set_as_home_body">Android will ask you to confirm. After that, the Home button opens Asanteman.</string>
+    <string name="set_as_home_action">Set Asanteman as default home</string>
     <string name="not_now">Not now</string>
     <string name="settings_title">Settings</string>
     <string name="settings_live">Changes apply immediately.</string>

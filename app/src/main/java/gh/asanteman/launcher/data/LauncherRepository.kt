@@ -39,6 +39,9 @@ class LauncherRepository(context: Context) {
     val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
 
     init {
+        if (!prefs.getBoolean(KEY_COIN_MIGRATED, false)) {
+            prefs.edit().putBoolean(KEY_COIN, false).putBoolean(KEY_COIN_MIGRATED, true).apply()
+        }
         _settings.value = readSettings()
         val (home, dock) = HomeLayout.decode(prefs.getString(KEY_LAYOUT, null))
         _home.value = home
@@ -156,7 +159,7 @@ class LauncherRepository(context: Context) {
         badges = prefs.getBoolean(KEY_BADGES, false),
         dismissedHomePrompt = prefs.getBoolean(KEY_PROMPT, false),
         clock24 = prefs.getBoolean(KEY_CLOCK24, true),
-        coinAdinkra = prefs.getBoolean(KEY_COIN, true),
+        coinAdinkra = prefs.getBoolean(KEY_COIN, false),
     )
 
     private fun persistSettings() {
@@ -212,6 +215,7 @@ class LauncherRepository(context: Context) {
         const val KEY_PROMPT = "prompt_dismissed"
         const val KEY_CLOCK24 = "clock24"
         const val KEY_COIN = "coin_adinkra"
+        const val KEY_COIN_MIGRATED = "coin_icons_default"
         const val KEY_CUSTOM = "custom_apps"
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,9 +34,17 @@ fun Modifier.systemBarPadding(): Modifier {
     val context = LocalContext.current
     val bars = WindowInsets.statusBars
         .union(WindowInsets.navigationBars)
+        .union(WindowInsets.tappableElement)
         .union(WindowInsets.displayCutout)
     val top = bars.getTop(density).takeIf { it > 0 } ?: statusBarFallbackPx(context)
-    val bottom = bars.getBottom(density).takeIf { it > 0 } ?: navigationBarFallbackPx(context)
+    val reportedBottom = bars.getBottom(density)
+    val taskbarFloor = if (context.resources.configuration.smallestScreenWidthDp >= 600) {
+        (56 * context.resources.displayMetrics.density).toInt()
+    } else {
+        0
+    }
+    val bottom = maxOf(reportedBottom, navigationBarFallbackPx(context), taskbarFloor) +
+        (8 * context.resources.displayMetrics.density).toInt()
     val start = bars.getLeft(density, layoutDirection)
     val end = bars.getRight(density, layoutDirection)
     return padding(
