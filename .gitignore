@@ -11,6 +11,6 @@
 *.apk
 *.aab
 *.keystore
-!signing/asanteman-release.keystore
+signing/keystore.properties
 .kotlin/
 local.properties
