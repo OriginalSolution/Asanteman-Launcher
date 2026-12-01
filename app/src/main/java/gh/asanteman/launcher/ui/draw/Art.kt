@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -145,9 +146,11 @@ fun DrawScope.drawCoin(bitmap: ImageBitmap?, rim: ImageBitmap? = null) {
         ),
         radius = radius * 0.78f,
     )
+    drawCircle(Color(0xFF3A2A08), radius = radius * 0.72f, style = Stroke(2.4.dp.toPx()))
+    drawCircle(Color(0xFFFFE7A8).copy(alpha = 0.85f), radius = radius * 0.70f, style = Stroke(1.1.dp.toPx()))
     if (bitmap != null) {
         val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, radius * 0.50f)) }
-        clipPath(clip) { drawRealIcon(bitmap, radius * 0.50f) }
+        clipPath(clip) { drawRealIcon(bitmap, radius * 0.46f, engraved = true) }
     }
     if (rim != null) {
         drawImage(
@@ -179,8 +182,22 @@ fun DrawScope.drawCoin(bitmap: ImageBitmap?, rim: ImageBitmap? = null) {
     )
 }
 
-private fun DrawScope.drawRealIcon(bitmap: ImageBitmap, radius: Float) {
+private fun DrawScope.drawRealIcon(bitmap: ImageBitmap, radius: Float, engraved: Boolean = false) {
     val side = (radius * 2f).roundToInt().coerceAtLeast(1)
+    val filter = if (!engraved) {
+        null
+    } else {
+        ColorFilter.colorMatrix(
+            androidx.compose.ui.graphics.ColorMatrix(
+                floatArrayOf(
+                    0.45f, 0.35f, 0.08f, 0f, 36f,
+                    0.32f, 0.32f, 0.06f, 0f, 22f,
+                    0.08f, 0.08f, 0.02f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            ),
+        )
+    }
     drawImage(
         bitmap,
         dstOffset = IntOffset(
@@ -188,6 +205,7 @@ private fun DrawScope.drawRealIcon(bitmap: ImageBitmap, radius: Float) {
             (center.y - radius).roundToInt(),
         ),
         dstSize = IntSize(side, side),
+        colorFilter = filter,
     )
 }
 

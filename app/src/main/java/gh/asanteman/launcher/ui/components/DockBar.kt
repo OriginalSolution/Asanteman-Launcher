@@ -20,7 +20,7 @@ import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
 import gh.asanteman.launcher.ui.theme.Ashanti
 
-enum class DockStyle { BAR, PILL }
+enum class DockStyle { BAR, PILL, RAIL, COINS }
 
 @Composable
 fun DockBar(
@@ -35,8 +35,58 @@ fun DockBar(
     onDragFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = if (style == DockStyle.PILL) RoundedCornerShape(999.dp) else RoundedCornerShape(10.dp)
-    val glyph = if (style == DockStyle.BAR) 22.dp else 34.dp
+    val shape = if (style == DockStyle.PILL) RoundedCornerShape(999.dp) else RoundedCornerShape(8.dp)
+    val glyph = when (style) {
+        DockStyle.RAIL -> 30.dp
+        DockStyle.COINS -> 36.dp
+        DockStyle.BAR -> 22.dp
+        DockStyle.PILL -> 34.dp
+    }
+    if (style == DockStyle.RAIL || style == DockStyle.COINS) {
+        androidx.compose.foundation.layout.Column(
+            modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                for (slot in 0 until 5) {
+                    DockSlot(
+                        app = slots.getOrNull(slot),
+                        slot = slot,
+                        style = iconStyle,
+                        badge = slots.getOrNull(slot)?.let { badgeOf(it.key.packageName) } ?: 0,
+                        drag = drag,
+                        bounds = bounds,
+                        onLaunch = onLaunch,
+                        onMenu = onMenu,
+                        onDragFinished = onDragFinished,
+                        glyph = glyph,
+                    )
+                }
+            }
+            if (style == DockStyle.RAIL) Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp)
+                    .height(11.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.Color(0xFFFFF1C9),
+                                androidx.compose.ui.graphics.Color(0xFFE2C074),
+                                androidx.compose.ui.graphics.Color(0xFF8A6420),
+                                androidx.compose.ui.graphics.Color(0xFFF0D48A),
+                            ),
+                        ),
+                    ),
+            )
+        }
+        return
+    }
     val barModifier = modifier
         .fillMaxWidth()
         .padding(horizontal = if (style == DockStyle.PILL) 22.dp else 28.dp, vertical = 8.dp)

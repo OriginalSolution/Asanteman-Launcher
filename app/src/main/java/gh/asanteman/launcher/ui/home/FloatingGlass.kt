@@ -94,6 +94,8 @@ fun FloatingGlassHome(
     onOpenDrawer: (String) -> Unit,
     onSettings: () -> Unit,
     onTogglePlayback: () -> Unit,
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
     onDragFinished: () -> Unit,
 ) {
     val pages = GridLayout.pageCount(apps.size, columns, rows) + 1
@@ -135,7 +137,7 @@ fun FloatingGlassHome(
                 userScrollEnabled = !drag.active,
             ) { page ->
                 if (page == 0) {
-                    GlassDeck(tilt, policy.tiltGain, nowPlaying, onOpenDrawer, onTogglePlayback)
+                    GlassDeck(tilt, policy.tiltGain, nowPlaying, onOpenDrawer, onTogglePlayback, onPrevious, onNext)
                 } else {
                     HomeGrid(
                         apps = apps,
@@ -175,6 +177,8 @@ private fun GlassDeck(
     nowPlaying: NowPlaying?,
     onSearch: (String) -> Unit,
     onTogglePlayback: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
         val wide = maxWidth > 640.dp
@@ -187,7 +191,7 @@ private fun GlassDeck(
                 }
                 Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SearchCard(tilt, gain, onSearch, Modifier.fillMaxWidth().weight(0.7f))
-                    NowPlayingCard(tilt, gain, nowPlaying, onTogglePlayback, Modifier.fillMaxWidth().weight(1f))
+                    NowPlayingCard(tilt, gain, nowPlaying, onTogglePlayback, onPrevious, onNext, Modifier.fillMaxWidth().weight(1f))
                 }
             }
         } else {
@@ -197,8 +201,8 @@ private fun GlassDeck(
                     Modifier.align(Alignment.TopEnd).padding(top = 4.dp).width(board * 0.42f).height(board * 0.40f),
                 )
                 NowPlayingCard(
-                    tilt, gain, nowPlaying, onTogglePlayback,
-                    Modifier.align(Alignment.Center).padding(top = 8.dp).fillMaxWidth(0.96f).height(132.dp),
+                    tilt, gain, nowPlaying, onTogglePlayback, onPrevious, onNext,
+                    Modifier.align(Alignment.Center).padding(top = 8.dp).fillMaxWidth(0.96f).height(148.dp),
                 )
                 WeatherCard(
                     tilt, gain, 0.9f, -6f,
@@ -262,7 +266,7 @@ private fun SearchCard(tilt: State<Offset>, gain: Float, onSearch: (String) -> U
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 decorationBox = { inner ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        if (text.isEmpty()) Text(stringResource(R.string.search_apps), color = Ashanti.GoldDim, fontSize = 13.sp, fontFamily = Cinzel)
+                        if (text.isEmpty()) Text(stringResource(R.string.search_apps), color = Ashanti.GoldDim, fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
                         inner()
                     }
                 },
@@ -277,26 +281,57 @@ private fun NowPlayingCard(
     gain: Float,
     nowPlaying: NowPlaying?,
     onToggle: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier,
 ) {
+    var liked by remember { mutableStateOf(false) }
     GlassCard(tilt, gain, 1.2f, -2f, modifier) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(54.dp).clip(CircleShape).background(Ashanti.Gold).clickable(onClick = onToggle),
+                    Modifier.size(52.dp).clip(CircleShape).background(Ashanti.Gold).clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Canvas(Modifier.size(26.dp)) { drawPlay(nowPlaying?.playing == true) }
+                    Canvas(Modifier.size(24.dp)) { drawPlay(nowPlaying?.playing == true) }
+                }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TransportGlyph("prev", onPrevious)
+                    TransportGlyph("next", onNext)
+                    TransportGlyph(if (liked) "heart-on" else "heart", { liked = !liked })
                 }
             }
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
-                Text(stringResource(R.string.now_playing), color = Ashanti.GoldBright, fontSize = 22.sp, fontFamily = Cinzel)
+                Text(stringResource(R.string.now_playing), color = Ashanti.GoldBright, fontSize = 22.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
                 Text(
-                    nowPlaying?.title?.takeIf { it.isNotBlank() } ?: nowPlaying?.artist?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nothing_playing),
+                    nowPlaying?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nothing_playing),
                     color = Ashanti.Gold,
                     fontSize = 14.sp,
-                    fontFamily = Cinzel,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransportGlyph(kind: String, onClick: () -> Unit) {
+    Canvas(
+        Modifier.size(18.dp).clickable(onClick = onClick),
+    ) {
+        val gold = Ashanti.GoldBright
+        when (kind) {
+            "prev", "next" -> {
+                val dir = if (kind == "next") 1f else -1f
+                val mid = center
+                drawLine(gold, Offset(mid.x - 5f * dir, mid.y - 7f), Offset(mid.x + 4f * dir, mid.y), strokeWidth = 2.2f)
+                drawLine(gold, Offset(mid.x + 4f * dir, mid.y), Offset(mid.x - 5f * dir, mid.y + 7f), strokeWidth = 2.2f)
+                drawLine(gold, Offset(mid.x + 6f * dir, mid.y - 7f), Offset(mid.x + 6f * dir, mid.y + 7f), strokeWidth = 2.2f)
+            }
+            else -> {
+                val on = kind == "heart-on"
+                drawCircle(if (on) Ashanti.Gold else Color.Transparent, radius = size.minDimension * 0.28f, center = center)
+                drawCircle(Ashanti.GoldBright, radius = size.minDimension * 0.28f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f))
             }
         }
     }
@@ -306,8 +341,8 @@ private fun NowPlayingCard(
 private fun WeatherCard(tilt: State<Offset>, gain: Float, depth: Float, rotation: Float, modifier: Modifier) {
     GlassCard(tilt, gain, depth, rotation, modifier) {
         Column(Modifier.fillMaxSize()) {
-            Text(stringResource(R.string.weather_city), color = Ashanti.Gold, fontSize = 11.sp, fontFamily = Cinzel, letterSpacing = 1.sp)
-            Text(stringResource(R.string.weather_temp), color = Ashanti.GoldBright, fontSize = 32.sp, fontFamily = Cinzel)
+            Text(stringResource(R.string.weather_city), color = Ashanti.Gold, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, letterSpacing = 1.sp)
+            Text(stringResource(R.string.weather_temp), color = Ashanti.GoldBright, fontSize = 32.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(22.dp)) { drawSun() }
                 Text(stringResource(R.string.weather_condition), color = Ashanti.GoldDim, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
@@ -323,8 +358,8 @@ private fun CalendarCard(tilt: State<Offset>, gain: Float, depth: Float, rotatio
     GlassCard(tilt, gain, depth, rotation, modifier) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(month.month.getDisplayName(JavaTextStyle.FULL, Locale.getDefault()).uppercase(Locale.getDefault()), color = Ashanti.GoldBright, fontFamily = Cinzel, fontSize = 16.sp)
-                Text(month.year.toString(), color = Ashanti.Gold, fontFamily = Cinzel, fontSize = 16.sp)
+                Text(month.month.getDisplayName(JavaTextStyle.FULL, Locale.getDefault()), color = Ashanti.GoldBright, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontSize = 16.sp)
+                Text(month.year.toString(), color = Ashanti.Gold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontSize = 16.sp)
             }
             val first = month.atDay(1).dayOfWeek.value % 7
             val days = month.lengthOfMonth()

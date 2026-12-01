@@ -48,6 +48,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setBadges(enabled: Boolean) = repository.updateSettings { it.copy(badges = enabled) }
 
+    fun setClock24(enabled: Boolean) = repository.updateSettings { it.copy(clock24 = enabled) }
+
+    fun editApp(key: AppKey, label: String, iconStyle: String?) = repository.editApp(key, label, iconStyle)
+
     fun dismissHomePrompt() = repository.updateSettings { it.copy(dismissedHomePrompt = true) }
 
     fun addToHome(key: AppKey): Boolean = repository.addToHome(key)
@@ -63,4 +67,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun clearDock(slot: Int) = repository.clearDock(slot)
 
     fun togglePlayback() = launcher.nowPlaying.toggle()
+
+    fun skipPrevious() = launcher.nowPlaying.skip(false)
+
+    fun skipNext() = launcher.nowPlaying.skip(true)
 }

@@ -74,4 +74,5 @@ data class LauncherSettings(
     val animation: AnimIntensity = AnimIntensity.FULL,
     val badges: Boolean = false,
     val dismissedHomePrompt: Boolean = false,
+    val clock24: Boolean = true,
 )

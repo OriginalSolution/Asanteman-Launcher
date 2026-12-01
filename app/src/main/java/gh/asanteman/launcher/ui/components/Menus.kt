@@ -112,7 +112,7 @@ private fun LotusActions(
                     text = action.label,
                     color = Ashanti.Ink,
                     fontSize = 13.sp,
-                    fontFamily = gh.asanteman.launcher.ui.theme.Cinzel,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clickable(onClick = action.onClick).padding(vertical = 8.dp),
                 )

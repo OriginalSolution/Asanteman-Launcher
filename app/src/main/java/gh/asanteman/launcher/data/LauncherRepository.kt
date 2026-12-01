@@ -93,6 +93,13 @@ class LauncherRepository(context: Context) {
         persistLayout()
     }
 
+    fun editApp(key: AppKey, label: String, iconStyle: String?) {
+        val map = readCustom().toMutableMap()
+        map[key.id] = CustomApp(label.trim(), iconStyle?.takeIf { it.isNotBlank() })
+        prefs.edit().putString(KEY_CUSTOM, encodeCustom(map)).apply()
+        reload()
+    }
+
     private fun applyInstalled(installed: List<InstalledApp>) {
         _apps.value = installed
         val available = installed.map { it.key }.toSet()
@@ -126,8 +133,13 @@ class LauncherRepository(context: Context) {
             val activity = info.activityInfo ?: return@mapNotNull null
             if (activity.packageName == self) return@mapNotNull null
             val key = AppKey(activity.packageName, activity.name)
-            val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: activity.packageName
-            InstalledApp(key, label)
+            val fallback = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: activity.packageName
+            val custom = customFor(key)
+            InstalledApp(
+                key = key,
+                label = custom?.label?.takeIf { it.isNotBlank() } ?: fallback,
+                iconStyle = custom?.style,
+            )
         }.distinctBy { it.key }
             .sortedBy { it.label.lowercase() }
     }
@@ -143,6 +155,7 @@ class LauncherRepository(context: Context) {
         animation = AnimIntensity.fromStored(prefs.getString(KEY_ANIM, null)),
         badges = prefs.getBoolean(KEY_BADGES, false),
         dismissedHomePrompt = prefs.getBoolean(KEY_PROMPT, false),
+        clock24 = prefs.getBoolean(KEY_CLOCK24, true),
     )
 
     private fun persistSettings() {
@@ -154,7 +167,35 @@ class LauncherRepository(context: Context) {
             .putString(KEY_ANIM, value.animation.name)
             .putBoolean(KEY_BADGES, value.badges)
             .putBoolean(KEY_PROMPT, value.dismissedHomePrompt)
+            .putBoolean(KEY_CLOCK24, value.clock24)
             .apply()
+    }
+
+    private fun customFor(key: gh.asanteman.launcher.logic.AppKey): CustomApp? = readCustom()[key.id]
+
+    private fun readCustom(): Map<String, CustomApp> {
+        val raw = prefs.getString(KEY_CUSTOM, null).orEmpty()
+        if (raw.isBlank()) return emptyMap()
+        val map = LinkedHashMap<String, CustomApp>()
+        raw.lineSequence().forEach { line ->
+            val parts = line.split('\t')
+            if (parts.size < 2) return@forEach
+            val id = parts[0]
+            if (id.isBlank()) return@forEach
+            map[id] = CustomApp(parts[1], parts.getOrNull(2)?.takeIf { it.isNotBlank() })
+        }
+        return map
+    }
+
+    private fun encodeCustom(map: Map<String, CustomApp>): String = buildString {
+        map.forEach { (id, custom) ->
+            append(id)
+            append('\t')
+            append(custom.label.replace('\t', ' '))
+            append('\t')
+            append(custom.style.orEmpty())
+            append('\n')
+        }
     }
 
     private companion object {
@@ -167,5 +208,9 @@ class LauncherRepository(context: Context) {
         const val KEY_ANIM = "anim"
         const val KEY_BADGES = "badges"
         const val KEY_PROMPT = "prompt_dismissed"
+        const val KEY_CLOCK24 = "clock24"
+        const val KEY_CUSTOM = "custom_apps"
     }
 }
+
+private data class CustomApp(val label: String, val style: String?)

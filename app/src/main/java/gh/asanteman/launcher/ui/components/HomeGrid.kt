@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ fun HomeGrid(
     onMenu: (InstalledApp, Rect) -> Unit,
     onDragFinished: () -> Unit,
     showLabel: Boolean = true,
+    edgeCurve: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val pageSize = columns * rows
@@ -53,10 +55,20 @@ fun HomeGrid(
                 for (column in 0 until columns) {
                     val local = row * columns + column
                     val global = page * pageSize + local
+                    val edge = if (!edgeCurve || columns <= 1) 0f else (column.toFloat() / (columns - 1) - 0.5f) * 2f
                     Box(
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                if (edge == 0f) return@graphicsLayer
+                                rotationY = -edge * 34f
+                                cameraDistance = 12f * density
+                                val falloff = kotlin.math.abs(edge)
+                                scaleX = 1f - falloff * 0.16f
+                                scaleY = scaleX
+                                alpha = 1f - falloff * 0.28f
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
                         val app = apps.getOrNull(global)

@@ -71,7 +71,7 @@ fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SwipeHint(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun SwipeHint(onOpen: () -> Unit, modifier: Modifier = Modifier, subtle: Boolean = false) {
     Column(
         modifier
             .fillMaxWidth()
@@ -90,13 +90,15 @@ fun SwipeHint(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.size(28.dp, 12.dp)) { drawChevron() }
-        Text(
-            text = stringResource(R.string.swipe_up),
-            color = Ashanti.GoldDim,
-            fontSize = 11.sp,
-            letterSpacing = 1.sp,
-        )
+        Canvas(Modifier.size(if (subtle) 18.dp else 28.dp, if (subtle) 8.dp else 12.dp)) { drawChevron() }
+        if (!subtle) {
+            Text(
+                text = stringResource(R.string.swipe_up),
+                color = Ashanti.GoldDim,
+                fontSize = 11.sp,
+                letterSpacing = 1.sp,
+            )
+        }
     }
 }
 

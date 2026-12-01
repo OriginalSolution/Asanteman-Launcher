@@ -66,6 +66,11 @@ class NowPlayingMonitor(context: Context) {
         if (playing) controller.transportControls.pause() else controller.transportControls.play()
     }
 
+    fun skip(next: Boolean) {
+        val controls = active?.transportControls ?: return
+        if (next) controls.skipToNext() else controls.skipToPrevious()
+    }
+
     private fun bind(list: List<MediaController>) {
         if (list != controllers) {
             controllers.forEach { it.unregisterCallback(callback) }

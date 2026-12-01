@@ -1,6 +1,5 @@
 package gh.asanteman.launcher.ui.home
 
-import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.Canvas
@@ -24,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
@@ -45,8 +43,6 @@ import gh.asanteman.launcher.ui.components.SwipeHint
 import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
 import gh.asanteman.launcher.ui.draw.drawMorphClock
-import gh.asanteman.launcher.ui.draw.drawSkyline
-import gh.asanteman.launcher.ui.anim.LocalEffectsReady
 import gh.asanteman.launcher.ui.theme.Ashanti
 import kotlinx.coroutines.isActive
 import java.util.Calendar
@@ -64,6 +60,7 @@ fun MidnightClockHome(
     onOpenDrawer: () -> Unit,
     onSettings: () -> Unit,
     onDragFinished: () -> Unit,
+    use24Hour: Boolean = true,
 ) {
     Box(
         Modifier
@@ -90,28 +87,14 @@ fun MidnightClockHome(
             Wordmark(Modifier.padding(top = 8.dp), size = 22.sp)
             MorphClock(
                 policy = policy,
+                use24Hour = use24Hour,
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 8.dp),
+                    .padding(top = 18.dp)
+                    .height(168.dp),
             )
-            val skyline = remember { mutableLongStateOf(0L) }
-            val effectsReady = LocalEffectsReady.current
-            LaunchedEffect(policy.off, effectsReady) {
-                if (policy.off || !effectsReady) return@LaunchedEffect
-                while (isActive) {
-                    withFrameNanos { skyline.longValue = it }
-                }
-            }
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(150.dp),
-            ) {
-                val phase = (skyline.longValue % 8_000_000_000L) / 8_000_000_000f
-                drawSkyline(phase)
-            }
-            SwipeHint(onOpenDrawer, Modifier.padding(bottom = 4.dp))
+            Box(Modifier.weight(1f))
+            SwipeHint(onOpenDrawer, subtle = true, modifier = Modifier.padding(bottom = 2.dp))
             DockBar(
                 slots = dock,
                 style = DockStyle.PILL,
@@ -128,14 +111,13 @@ fun MidnightClockHome(
 }
 
 @Composable
-private fun MorphClock(policy: AnimPolicy, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+private fun MorphClock(policy: AnimPolicy, use24Hour: Boolean, modifier: Modifier = Modifier) {
     val morph = remember { Animatable(1f) }
     var fromDigits by remember { mutableStateOf("0000") }
     var toDigits by remember { mutableStateOf("0000") }
     var suffix by remember { mutableStateOf("") }
     var frame by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(policy.off) {
+    LaunchedEffect(policy.off, use24Hour) {
         var lastMinute = -1L
         while (isActive) {
             val now = System.currentTimeMillis()
@@ -146,7 +128,7 @@ private fun MorphClock(policy: AnimPolicy, modifier: Modifier = Modifier) {
                 val reading = clockReading(
                     calendar.get(Calendar.HOUR_OF_DAY),
                     calendar.get(Calendar.MINUTE),
-                    DateFormat.is24HourFormat(context),
+                    use24Hour,
                 )
                 suffix = reading.suffix
                 if (lastMinute < 0 || policy.off) {

@@ -1,9 +1,16 @@
 package gh.asanteman.launcher.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import gh.asanteman.launcher.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,7 +30,6 @@ import gh.asanteman.launcher.ui.components.HomeGrid
 import gh.asanteman.launcher.ui.components.IconStyle
 import gh.asanteman.launcher.ui.components.PageMotion
 import gh.asanteman.launcher.ui.components.SettingsButton
-import gh.asanteman.launcher.ui.components.SwipeHint
 import gh.asanteman.launcher.ui.components.ThemePager
 import gh.asanteman.launcher.ui.components.Wordmark
 import gh.asanteman.launcher.ui.drag.BoundsRegistry
@@ -49,7 +55,11 @@ fun RoyalGoldHome(
     onDragFinished: () -> Unit,
 ) {
     val pages = GridLayout.pageCount(apps.size, columns, rows)
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (!policy.off) {
+            gh.asanteman.launcher.ui.anim.AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
+        }
+        Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Wordmark(Modifier.align(Alignment.Center), size = 26.sp)
             SettingsButton(onSettings, Modifier.align(Alignment.CenterEnd))
@@ -78,17 +88,43 @@ fun RoyalGoldHome(
                 showLabel = false,
             )
         }
-        SwipeHint(onOpenDrawer)
-        DockBar(
-            slots = dock,
-            style = DockStyle.PILL,
-            iconStyle = IconStyle.COIN,
-            drag = drag,
-            bounds = bounds,
-            badgeOf = badgeOf,
-            onLaunch = onLaunch,
-            onMenu = onDockMenu,
-            onDragFinished = onDragFinished,
-        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .pointerInput(onOpenDrawer) {
+                    var total = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { total = 0f },
+                        onVerticalDrag = { _, amount -> total += amount },
+                        onDragEnd = { if (total < -48.dp.toPx()) onOpenDrawer() },
+                    )
+                },
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ornament_lotus_top),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().height(70.dp),
+                contentScale = ContentScale.FillWidth,
+            )
+            Image(
+                painter = painterResource(R.drawable.ornament_lotus_bottom),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp),
+                contentScale = ContentScale.FillWidth,
+            )
+            DockBar(
+                slots = dock,
+                style = DockStyle.COINS,
+                iconStyle = IconStyle.COIN,
+                drag = drag,
+                bounds = bounds,
+                badgeOf = badgeOf,
+                onLaunch = onLaunch,
+                onMenu = onDockMenu,
+                onDragFinished = onDragFinished,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
+            )
+        }
+        }
     }
 }

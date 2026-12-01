@@ -68,10 +68,10 @@ object DigitShapes {
     )
 
     private val SHAPES: List<DigitShape> = listOf(
-        // 0
+        // 0 upright oval
         DigitShape(
             listOf(
-                stroke(0.50f, 0.06f, 0.82f, 0.20f, 0.92f, 0.46f, 0.84f, 0.76f, 0.50f, 0.94f, 0.18f, 0.78f, 0.08f, 0.48f, 0.18f, 0.20f),
+                stroke(0.50f, 0.08f, 0.78f, 0.16f, 0.90f, 0.40f, 0.90f, 0.64f, 0.70f, 0.90f, 0.50f, 0.96f, 0.22f, 0.84f, 0.12f, 0.50f),
                 dot(0.50f, 0.50f),
             ),
         ),

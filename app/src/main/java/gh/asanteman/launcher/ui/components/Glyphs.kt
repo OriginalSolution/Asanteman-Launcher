@@ -320,12 +320,18 @@ private fun AppIconButton(
                 )
             },
     ) {
+        val drawn = when (app.iconStyle) {
+            "DISC" -> IconStyle.DISC
+            "COIN" -> IconStyle.COIN
+            "LINE" -> IconStyle.LINE
+            else -> style
+        }
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
             if (!hidden) {
                 AppGlyph(
                     label = app.label,
                     bitmap = bitmap,
-                    style = style,
+                    style = drawn,
                     badge = badge,
                     iconSize = iconSize,
                 )
@@ -386,14 +392,13 @@ private suspend fun PointerInputScope.detectTapLongPressOrDrag(
             onTap()
             return@awaitEachGesture
         }
-        onLongPress()
         var dragging = false
         try {
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == pointerId }
                 if (change == null || !change.pressed) {
-                    if (dragging) onDragEnd()
+                    if (dragging) onDragEnd() else onLongPress()
                     return@awaitEachGesture
                 }
                 val traveled = (change.position - origin).getDistance()

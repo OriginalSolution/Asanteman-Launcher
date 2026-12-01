@@ -106,22 +106,28 @@ fun GoldenCylinderHome(
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.42f, size.width * 0.42f),
                     )
                     drawOval(
-                        color = Ashanti.Gold,
-                        topLeft = androidx.compose.ui.geometry.Offset(8.dp.toPx(), 4.dp.toPx()),
-                        size = androidx.compose.ui.geometry.Size(size.width - 16.dp.toPx(), 28.dp.toPx()),
-                        style = Stroke(width = 3.dp.toPx()),
+                        brush = Brush.verticalGradient(listOf(Color(0xFFFFF6D8), Ashanti.Gold, Ashanti.GoldDeep)),
+                        topLeft = androidx.compose.ui.geometry.Offset(4.dp.toPx(), 0f),
+                        size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), 36.dp.toPx()),
+                        style = Stroke(width = 5.dp.toPx()),
                     )
                     drawOval(
-                        color = Ashanti.GoldBright,
-                        topLeft = androidx.compose.ui.geometry.Offset(8.dp.toPx(), size.height - 30.dp.toPx()),
-                        size = androidx.compose.ui.geometry.Size(size.width - 16.dp.toPx(), 26.dp.toPx()),
-                        style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round),
+                        brush = Brush.verticalGradient(listOf(Ashanti.GoldDeep, Color(0xFFFFF1C4), Ashanti.Gold)),
+                        topLeft = androidx.compose.ui.geometry.Offset(4.dp.toPx(), size.height - 34.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), 32.dp.toPx()),
+                        style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                    drawLine(
+                        brush = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent)),
+                        start = androidx.compose.ui.geometry.Offset(size.width * 0.22f, 24.dp.toPx()),
+                        end = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height - 24.dp.toPx()),
+                        strokeWidth = 10.dp.toPx(),
                     )
                 }
                 HorizontalPager(
                     state = pager,
                     modifier = Modifier.fillMaxSize().padding(vertical = 22.dp, horizontal = 10.dp),
-                    contentPadding = PaddingValues(horizontal = 36.dp),
+                    contentPadding = PaddingValues(horizontal = 72.dp),
                     beyondViewportPageCount = 1,
                     userScrollEnabled = !drag.active,
                 ) { page ->
@@ -132,11 +138,12 @@ fun GoldenCylinderHome(
                                 if (policy.off) return@graphicsLayer
                                 val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
                                 val distance = abs(offset).coerceIn(0f, 1.4f)
-                                rotationY = offset * 58f
-                                cameraDistance = 9f * density
-                                scaleX = 1f - distance * 0.08f
-                                scaleY = 1f - distance * 0.04f
-                                alpha = (1f - distance * 0.35f).coerceIn(0.35f, 1f)
+                                rotationY = offset * 78f
+                                cameraDistance = 6.2f * density
+                                translationX = offset * size.width * 0.08f
+                                scaleX = 1f - distance * 0.22f
+                                scaleY = 1f - distance * 0.12f
+                                alpha = (1f - distance * 0.55f).coerceIn(0.2f, 1f)
                             },
                     ) {
                         HomeGrid(
@@ -152,13 +159,14 @@ fun GoldenCylinderHome(
                             onLaunch = onLaunch,
                             onMenu = onMenu,
                             onDragFinished = onDragFinished,
+                            edgeCurve = true,
                         )
                     }
                 }
             }
             DockBar(
                 slots = dock,
-                style = DockStyle.BAR,
+                style = DockStyle.RAIL,
                 iconStyle = IconStyle.DISC,
                 drag = drag,
                 bounds = bounds,

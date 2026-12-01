@@ -36,6 +36,19 @@ object AppActions {
         }
     }
 
+    fun share(context: Context, key: AppKey) {
+        val url = "https://play.google.com/store/apps/details?id=${key.packageName}"
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, url)
+        val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(chooser)
+        } catch (_: ActivityNotFoundException) {
+            toast(context, R.string.cant_open)
+        }
+    }
+
     fun uninstall(context: Context, key: AppKey) {
         val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:${key.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

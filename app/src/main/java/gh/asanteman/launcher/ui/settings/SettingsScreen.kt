@@ -46,6 +46,7 @@ fun SettingsScreen(
     onGrid: (GridDensity) -> Unit,
     onAnimation: (AnimIntensity) -> Unit,
     onBadges: (Boolean) -> Unit,
+    onClock24: (Boolean) -> Unit,
     onRequestHome: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -113,6 +114,25 @@ fun SettingsScreen(
                 color = Ashanti.Gold,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+
+        SpacerLabel(stringResource(R.string.clock_24))
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.clock_24), color = Ashanti.Ivory)
+                Text(stringResource(R.string.clock_24_body), color = Ashanti.GoldDim, fontSize = 12.sp)
+            }
+            Switch(
+                checked = settings.clock24,
+                onCheckedChange = onClock24,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Ashanti.GoldBright,
+                    checkedTrackColor = Ashanti.GoldDeep,
+                    uncheckedThumbColor = Ashanti.GoldDim,
+                    uncheckedTrackColor = Ashanti.Black,
+                    uncheckedBorderColor = Ashanti.GoldDim,
+                ),
             )
         }
 

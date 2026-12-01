@@ -107,6 +107,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerQuery by remember { mutableStateOf("") }
     var settingsOpen by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<MenuRequest?>(null) }
+    var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var launch by remember { mutableStateOf<LaunchRequest?>(null) }
     var resetSignal by remember { mutableIntStateOf(0) }
     val drag = remember { DragController() }
@@ -249,6 +250,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         },
                         onSettings = { settingsOpen = true },
                         onTogglePlayback = viewModel::togglePlayback,
+                        onPrevious = viewModel::skipPrevious,
+                        onNext = viewModel::skipNext,
                         onDragFinished = ::finishDrag,
                     )
                     ThemeId.MIDNIGHT -> MidnightClockHome(
@@ -266,6 +269,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         onOpenDrawer = { drawerQuery = ""; drawerOpen = true },
                         onSettings = { settingsOpen = true },
                         onDragFinished = ::finishDrag,
+                        use24Hour = settings.clock24,
                     )
                     ThemeId.ROYAL -> RoyalGoldHome(
                         apps = homeApps,
@@ -317,8 +321,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
         val request = menu
         if (request != null) {
-            val lotus = settings.theme == ThemeId.ROYAL && request.fromHome
-            val actions = buildMenu(request, lotus, viewModel, context) { menu = null }
+            val lotus = settings.theme == ThemeId.ROYAL
+            val actions = buildMenu(request, lotus, viewModel, context, onEdit = { editing = it }) { menu = null }
             ActionMenu(
                 anchor = request.anchor,
                 rootOrigin = rootOrigin,
@@ -363,8 +367,20 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         AppActions.notificationAccess(context)
                     }
                 },
+                onClock24 = viewModel::setClock24,
                 onRequestHome = { (context as? Activity)?.let(HomeRole::request) },
                 onClose = { settingsOpen = false },
+            )
+        }
+
+        editing?.let { app ->
+            EditAppSheet(
+                app = app,
+                onSave = { label, style ->
+                    viewModel.editApp(app.key, label, style)
+                    editing = null
+                },
+                onDismiss = { editing = null },
             )
         }
 
@@ -392,8 +408,34 @@ private fun buildMenu(
     lotus: Boolean,
     viewModel: LauncherViewModel,
     context: android.content.Context,
+    onEdit: (InstalledApp) -> Unit,
     dismiss: () -> Unit,
 ): List<MenuAction> {
+    if (lotus) {
+        val slot = request.dockSlot
+        return listOf(
+            MenuAction(stringResource(R.string.menu_edit)) {
+                onEdit(request.app)
+                dismiss()
+            },
+            MenuAction(stringResource(R.string.menu_remove)) {
+                if (slot != null) viewModel.clearDock(slot) else viewModel.removeFromHome(request.app.key)
+                dismiss()
+            },
+            MenuAction(stringResource(R.string.menu_app_info)) {
+                AppActions.info(context, request.app.key)
+                dismiss()
+            },
+            MenuAction(stringResource(R.string.menu_share)) {
+                AppActions.share(context, request.app.key)
+                dismiss()
+            },
+            MenuAction(stringResource(R.string.uninstall)) {
+                AppActions.uninstall(context, request.app.key)
+                dismiss()
+            },
+        )
+    }
     val already = stringResource(R.string.already_home)
     val actions = mutableListOf(
         MenuAction(stringResource(R.string.app_info)) {
@@ -411,20 +453,110 @@ private fun buildMenu(
             dismiss()
         },
     )
-    if (!lotus && request.fromHome) {
+    if (request.fromHome) {
         actions += MenuAction(stringResource(R.string.remove_from_home)) {
             viewModel.removeFromHome(request.app.key)
             dismiss()
         }
     }
     val slot = request.dockSlot
-    if (!lotus && slot != null) {
+    if (slot != null) {
         actions += MenuAction(stringResource(R.string.remove_from_dock)) {
             viewModel.clearDock(slot)
             dismiss()
         }
     }
     return actions
+}
+
+@Composable
+private fun EditAppSheet(
+    app: InstalledApp,
+    onSave: (String, String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember(app.key) { mutableStateOf(app.label) }
+    var style by remember(app.key) { mutableStateOf(app.iconStyle) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier
+                .padding(24.dp)
+                .fillMaxWidth()
+                .background(Ashanti.Ink, RoundedCornerShape(18.dp))
+                .border(1.dp, Ashanti.Gold, RoundedCornerShape(18.dp))
+                .clickable(onClick = {})
+                .padding(16.dp),
+        ) {
+            Text(stringResource(R.string.edit_title), color = Ashanti.GoldBright, fontSize = 20.sp)
+            Text(
+                stringResource(R.string.edit_name),
+                color = Ashanti.GoldDim,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+            )
+            androidx.compose.foundation.text.BasicTextField(
+                value = name,
+                onValueChange = { name = it },
+                textStyle = androidx.compose.ui.text.TextStyle(color = Ashanti.Ivory, fontSize = 16.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Ashanti.Gold),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Ashanti.Black, RoundedCornerShape(8.dp))
+                    .padding(10.dp),
+            )
+            Text(
+                stringResource(R.string.edit_style),
+                color = Ashanti.GoldDim,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+            )
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
+                listOf(
+                    null to stringResource(R.string.edit_style),
+                    "DISC" to stringResource(R.string.style_disc),
+                    "COIN" to stringResource(R.string.style_coin),
+                    "LINE" to stringResource(R.string.style_line),
+                ).drop(1).forEach { (value, label) ->
+                    val selected = style == value
+                    Text(
+                        text = label,
+                        color = if (selected) Ashanti.Ink else Ashanti.GoldBright,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .background(
+                                if (selected) Ashanti.Gold else Color.Transparent,
+                                RoundedCornerShape(999.dp),
+                            )
+                            .border(1.dp, Ashanti.Gold, RoundedCornerShape(999.dp))
+                            .clickable { style = value }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+            ) {
+                Text(
+                    stringResource(R.string.close),
+                    color = Ashanti.GoldDim,
+                    modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp),
+                )
+                Text(
+                    stringResource(R.string.done),
+                    color = Ashanti.GoldBright,
+                    modifier = Modifier.clickable { onSave(name, style) }.padding(8.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable
