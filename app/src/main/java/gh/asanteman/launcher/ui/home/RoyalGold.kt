@@ -85,7 +85,7 @@ fun RoyalGoldHome(
                 onLaunch = onLaunch,
                 onMenu = onMenu,
                 onDragFinished = onDragFinished,
-                showLabel = false,
+                showLabel = true,
             )
         }
         Box(

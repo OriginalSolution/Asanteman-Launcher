@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +67,9 @@ import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
 import gh.asanteman.launcher.ui.drag.DragOrigin
 import gh.asanteman.launcher.ui.drag.DragTarget
+import gh.asanteman.launcher.ui.draw.AdinkraFinish
+import gh.asanteman.launcher.ui.draw.LocalAdinkraFinish
+import gh.asanteman.launcher.ui.draw.LocalCoinAdinkra
 import gh.asanteman.launcher.ui.draw.drawKente
 import gh.asanteman.launcher.ui.home.FloatingGlassHome
 import gh.asanteman.launcher.ui.home.GoldenCylinderHome
@@ -188,7 +192,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
 
     val style = iconStyle(settings.theme)
+    val adinkraFinish = when (settings.theme) {
+        ThemeId.GLASS -> AdinkraFinish.GLASS
+        ThemeId.MIDNIGHT -> AdinkraFinish.NEON
+        ThemeId.CYLINDER, ThemeId.ROYAL -> AdinkraFinish.EMBOSSED
+    }
     DeferredEffects {
+    CompositionLocalProvider(
+        LocalCoinAdinkra provides settings.coinAdinkra,
+        LocalAdinkraFinish provides adinkraFinish,
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -368,6 +381,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     }
                 },
                 onClock24 = viewModel::setClock24,
+                onCoinAdinkra = viewModel::setCoinAdinkra,
                 onRequestHome = { (context as? Activity)?.let(HomeRole::request) },
                 onClose = { settingsOpen = false },
             )
@@ -398,6 +412,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 },
             )
         }
+    }
     }
     }
 }
@@ -584,7 +599,14 @@ private fun DragGhost(
                 alpha = 0.92f
             },
     ) {
-        AppGlyph(label = app.label, bitmap = bitmap, style = style, badge = 0, iconSize = 56.dp)
+        AppGlyph(
+            label = app.label,
+            bitmap = bitmap,
+            style = style,
+            badge = 0,
+            iconSize = 56.dp,
+            packageName = app.key.packageName,
+        )
     }
 }
 

@@ -38,6 +38,16 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun movingAnAppAlreadyOnTheDockKeepsEveryOtherIcon() {
+        val dock = listOf(key("a"), key("b"), key("c"), key("d"), key("e"))
+        val moved = HomeLayout.pin(dock, 3, key("a"))
+        assertEquals(5, moved.size)
+        assertEquals(key("d"), moved[0])
+        assertEquals(key("a"), moved[3])
+        assertEquals(dock.toSet(), moved.toSet())
+    }
+
+    @Test
     fun clearMissingDropsUninstalledApps() {
         val home = listOf(key("a"), key("gone"))
         val dock = listOf(key("gone"), key("a"), null, null, null)

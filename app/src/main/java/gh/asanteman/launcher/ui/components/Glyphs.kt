@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -55,8 +56,15 @@ import gh.asanteman.launcher.logic.AppKey
 import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
 import gh.asanteman.launcher.ui.drag.DragOrigin
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import gh.asanteman.launcher.logic.AdinkraAssign
+import gh.asanteman.launcher.ui.draw.LocalAdinkraFinish
+import gh.asanteman.launcher.ui.draw.LocalCoinAdinkra
+import gh.asanteman.launcher.ui.draw.drawAdinkra
 import gh.asanteman.launcher.ui.draw.drawCoin
 import gh.asanteman.launcher.ui.draw.drawDiscIcon
+import gh.asanteman.launcher.ui.draw.drawable
 import gh.asanteman.launcher.ui.draw.drawLineIcon
 import gh.asanteman.launcher.ui.theme.Ashanti
 import kotlinx.coroutines.withTimeoutOrNull
@@ -98,18 +106,28 @@ fun AppGlyph(
     badge: Int,
     modifier: Modifier = Modifier,
     iconSize: Dp = 56.dp,
+    packageName: String? = null,
 ) {
+    val useSymbol = LocalCoinAdinkra.current && packageName != null
+    val finish = LocalAdinkraFinish.current
+    val symbolPainter = if (useSymbol) {
+        painterResource(AdinkraAssign.forPackage(packageName!!).drawable())
+    } else {
+        null
+    }
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
             val rim = if (style == IconStyle.COIN) rememberCoinRim() else null
             Canvas(Modifier.fillMaxSize()) {
+                val face = if (symbolPainter != null) null else bitmap
                 when (style) {
-                    IconStyle.DISC -> drawDiscIcon(bitmap)
-                    IconStyle.COIN -> drawCoin(bitmap, rim)
-                    IconStyle.LINE -> drawLineIcon(bitmap)
+                    IconStyle.DISC -> drawDiscIcon(face)
+                    IconStyle.COIN -> drawCoin(face, rim)
+                    IconStyle.LINE -> drawLineIcon(face)
                 }
+                if (symbolPainter != null) drawAdinkra(symbolPainter, finish)
             }
-            if (bitmap == null && label.isNotEmpty()) {
+            if (bitmap == null && symbolPainter == null && label.isNotEmpty()) {
                 Text(
                     text = monogram(label),
                     color = if (style == IconStyle.COIN) Ashanti.GoldDeep else Ashanti.GoldBright,
@@ -223,7 +241,7 @@ fun DockSlot(
     val highlighted = (drag.hovering as? gh.asanteman.launcher.ui.drag.DragTarget.Dock)?.slot == slot
     Box(
         modifier
-            .size(glyph + 16.dp)
+            .fillMaxWidth()
             .onGloballyPositioned { coords ->
                 coordinates.value = coords
                 bounds.dock[slot] = coords.boundsInWindow()
@@ -248,7 +266,7 @@ fun DockSlot(
                 iconSize = glyph,
                 badge = badge,
                 hidden = hidden,
-                showLabel = false,
+                showLabel = true,
                 onLaunch = {
                     val rect = coordinates.value?.boundsInWindow() ?: Rect.Zero
                     onLaunch(app, rect)
@@ -334,14 +352,19 @@ private fun AppIconButton(
                     style = drawn,
                     badge = badge,
                     iconSize = iconSize,
+                    packageName = app.key.packageName,
                 )
             }
         }
         if (showLabel) {
             Text(
                 text = app.label,
-                color = Ashanti.Ivory.copy(alpha = if (hidden) 0f else 0.86f),
+                color = when (drawn) {
+                    IconStyle.LINE -> Ashanti.GoldBright
+                    else -> Ashanti.Gold
+                }.copy(alpha = if (hidden) 0f else 0.92f),
                 fontSize = 11.sp,
+                fontFamily = FontFamily.Serif,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

@@ -7,8 +7,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import gh.asanteman.launcher.logic.DigitShapes
+import gh.asanteman.launcher.logic.Stroke as DigitStroke
 import gh.asanteman.launcher.ui.theme.Ashanti
 import kotlin.math.abs
+import kotlin.math.hypot
 
 fun DrawScope.drawMorphClock(
     fromDigits: String,
@@ -50,41 +52,80 @@ private fun DrawScope.drawDigit(
     val b = DigitShapes.of(end)
     val t = fraction.coerceIn(0f, 1f)
     for (strokeIndex in 0 until DigitShapes.STROKE_COUNT) {
-        val points = ArrayList<Offset>(DigitShapes.POINT_COUNT)
-        var minX = Float.MAX_VALUE
-        var maxX = -Float.MAX_VALUE
-        var minY = Float.MAX_VALUE
-        var maxY = -Float.MAX_VALUE
-        for (point in 0 until DigitShapes.POINT_COUNT) {
-            val p = a.strokes[strokeIndex].points[point]
-            val q = b.strokes[strokeIndex].points[point]
-            val px = left + (p.x + (q.x - p.x) * t) * width
-            val py = (p.y + (q.y - p.y) * t) * height
-            if (px < minX) minX = px
-            if (px > maxX) maxX = px
-            if (py < minY) minY = py
-            if (py > maxY) maxY = py
-            points.add(Offset(px, py))
+        val fromStroke = a.strokes[strokeIndex]
+        val toStroke = b.strokes[strokeIndex]
+        val fromSpread = fromStroke.spread()
+        val toSpread = toStroke.spread()
+        if (fromSpread < 0.02f && toSpread < 0.02f) continue
+        val points: List<Offset>
+        val alpha: Float
+        when {
+            fromSpread < 0.02f -> {
+                points = place(toStroke, left, width, height)
+                alpha = t
+            }
+            toSpread < 0.02f -> {
+                points = place(fromStroke, left, width, height)
+                alpha = 1f - t
+            }
+            else -> {
+                points = List(DigitShapes.POINT_COUNT) { index ->
+                    val p = fromStroke.points[index]
+                    val q = toStroke.points[index]
+                    Offset(
+                        left + (p.x + (q.x - p.x) * t) * width,
+                        (p.y + (q.y - p.y) * t) * height,
+                    )
+                }
+                alpha = 1f
+            }
         }
-        if ((maxX - minX) + (maxY - minY) < width * 0.12f) continue
-        val path = smooth(points)
-        val inner = smooth(insetPoints(points, 0.84f))
+        if (alpha < 0.04f) continue
+        drawParallel(points, width, alpha)
+    }
+}
+
+private fun place(stroke: DigitStroke, left: Float, width: Float, height: Float): List<Offset> =
+    stroke.points.map { point -> Offset(left + point.x * width, point.y * height) }
+
+private fun DrawScope.drawParallel(points: List<Offset>, width: Float, alpha: Float) {
+    if (points.size < 2) return
+    val closed = (points.first() - points.last()).getDistance() < width * 0.42f
+    val gap = width * 0.045f
+    val layers = listOf(
+        -gap to Ashanti.Gold.copy(alpha = 0.55f * alpha),
+        0f to Ashanti.GoldBright.copy(alpha = alpha),
+        gap to Ashanti.Gold.copy(alpha = 0.8f * alpha),
+    )
+    for ((amount, color) in layers) {
         drawPath(
-            path,
-            Ashanti.Gold.copy(alpha = 0.28f),
-            style = Stroke(width = width * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-        drawPath(
-            path,
-            Ashanti.GoldBright,
-            style = Stroke(width = width * 0.018f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-        drawPath(
-            inner,
-            Ashanti.Gold,
-            style = Stroke(width = width * 0.014f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            linePath(offsetPolyline(points, amount), closed),
+            color,
+            style = Stroke(width = width * 0.02f, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
+}
+
+private fun offsetPolyline(points: List<Offset>, amount: Float): List<Offset> {
+    if (amount == 0f || points.size < 2) return points
+    return points.mapIndexed { index, point ->
+        val prev = points[(index - 1).coerceAtLeast(0)]
+        val next = points[(index + 1).coerceAtMost(points.lastIndex)]
+        var tx = next.x - prev.x
+        var ty = next.y - prev.y
+        val length = hypot(tx.toDouble(), ty.toDouble()).toFloat().coerceAtLeast(0.001f)
+        tx /= length
+        ty /= length
+        Offset(point.x - ty * amount, point.y + tx * amount)
+    }
+}
+
+private fun linePath(points: List<Offset>, closed: Boolean): Path {
+    val path = Path()
+    path.moveTo(points.first().x, points.first().y)
+    for (index in 1 until points.size) path.lineTo(points[index].x, points[index].y)
+    if (closed) path.close()
+    return path
 }
 
 private fun DrawScope.drawColon(left: Float, width: Float, height: Float, millis: Long, animate: Boolean) {
@@ -98,26 +139,3 @@ private fun DrawScope.drawColon(left: Float, width: Float, height: Float, millis
     drawCircle(Ashanti.GoldBright.copy(alpha = pulse), r, Offset(cx, height * 0.64f))
 }
 
-private fun insetPoints(points: List<Offset>, scale: Float): List<Offset> {
-    var cx = 0f
-    var cy = 0f
-    for (point in points) {
-        cx += point.x
-        cy += point.y
-    }
-    cx /= points.size
-    cy /= points.size
-    return points.map { point ->
-        Offset(cx + (point.x - cx) * scale, cy + (point.y - cy) * scale)
-    }
-}
-
-private fun smooth(points: List<Offset>): Path {
-    val path = Path()
-    if (points.isEmpty()) return path
-    path.moveTo(points.first().x, points.first().y)
-    for (index in 1 until points.size) {
-        path.lineTo(points[index].x, points[index].y)
-    }
-    return path
-}

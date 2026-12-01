@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
 import gh.asanteman.launcher.data.InstalledApp
+import gh.asanteman.launcher.logic.HomeLayout
 import gh.asanteman.launcher.ui.drag.BoundsRegistry
 import gh.asanteman.launcher.ui.drag.DragController
 import gh.asanteman.launcher.ui.theme.Ashanti
@@ -52,8 +53,9 @@ fun DockBar(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                for (slot in 0 until 5) {
+                for (slot in 0 until HomeLayout.DOCK_SLOTS) {
                     DockSlot(
+                        modifier = Modifier.weight(1f),
                         app = slots.getOrNull(slot),
                         slot = slot,
                         style = iconStyle,
@@ -89,8 +91,7 @@ fun DockBar(
     }
     val barModifier = modifier
         .fillMaxWidth()
-        .padding(horizontal = if (style == DockStyle.PILL) 22.dp else 28.dp, vertical = 8.dp)
-        .height(if (style == DockStyle.PILL) 62.dp else 40.dp)
+        .padding(horizontal = if (style == DockStyle.PILL) 8.dp else 12.dp, vertical = 6.dp)
         .clip(shape)
         .background(
             if (style == DockStyle.PILL) {
@@ -123,8 +124,9 @@ fun DockBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (slot in 0 until 5) {
+            for (slot in 0 until HomeLayout.DOCK_SLOTS) {
                 DockSlot(
+                    modifier = Modifier.weight(1f),
                     app = slots.getOrNull(slot),
                     slot = slot,
                     style = iconStyle,

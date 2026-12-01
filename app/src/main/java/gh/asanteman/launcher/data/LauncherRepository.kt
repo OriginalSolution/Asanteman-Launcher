@@ -156,6 +156,7 @@ class LauncherRepository(context: Context) {
         badges = prefs.getBoolean(KEY_BADGES, false),
         dismissedHomePrompt = prefs.getBoolean(KEY_PROMPT, false),
         clock24 = prefs.getBoolean(KEY_CLOCK24, true),
+        coinAdinkra = prefs.getBoolean(KEY_COIN, true),
     )
 
     private fun persistSettings() {
@@ -168,6 +169,7 @@ class LauncherRepository(context: Context) {
             .putBoolean(KEY_BADGES, value.badges)
             .putBoolean(KEY_PROMPT, value.dismissedHomePrompt)
             .putBoolean(KEY_CLOCK24, value.clock24)
+            .putBoolean(KEY_COIN, value.coinAdinkra)
             .apply()
     }
 
@@ -209,6 +211,7 @@ class LauncherRepository(context: Context) {
         const val KEY_BADGES = "badges"
         const val KEY_PROMPT = "prompt_dismissed"
         const val KEY_CLOCK24 = "clock24"
+        const val KEY_COIN = "coin_adinkra"
         const val KEY_CUSTOM = "custom_apps"
     }
 }

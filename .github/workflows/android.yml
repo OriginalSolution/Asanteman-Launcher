@@ -44,6 +44,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare release keystore
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -52,27 +53,47 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_BASE64}" ] || [ -z "${KEYSTORE_PASSWORD}" ] || [ -z "${KEY_ALIAS}" ] || [ -z "${KEY_PASSWORD}" ]; then
-            echo "Release signing reads Actions secrets only. Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
-            echo "This workflow does not generate a keystore and does not read a keystore from the repository."
-            exit 1
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are not set. The release APK will not be signed."
+            echo "A debug APK will still be built and, on a version tag, published."
+            echo "This workflow does not generate a keystore and does not read one from the repository."
+            exit 0
           fi
           echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/release.keystore"
           echo "KEYSTORE_FILE=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
           echo "KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
           echo "KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Test, assemble, and bundle
-        run: ./gradlew test assembleDebug assembleRelease bundleRelease --stacktrace
+      - name: Test and assemble
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.signing.outputs.ready }}" = "true" ]; then
+            ./gradlew test assembleDebug assembleRelease bundleRelease --stacktrace
+          else
+            ./gradlew test assembleDebug --stacktrace
+          fi
+
+      - name: Collect release files
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          cp app/build/outputs/apk/debug/app-debug.apk release-files/
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk release-files/
+          fi
+          if [ -f app/build/outputs/bundle/release/app-release.aab ]; then
+            cp app/build/outputs/bundle/release/app-release.aab release-files/
+          fi
+          ls -l release-files
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            app/build/outputs/apk/release/app-release.apk
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/bundle/release/app-release.aab
+          files: release-files/*
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

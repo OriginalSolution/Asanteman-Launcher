@@ -24,10 +24,15 @@ object HomeLayout {
         home.filterNot { it == key }
 
     fun pin(dock: List<AppKey?>, slot: Int, key: AppKey): List<AppKey?> {
-        if (slot !in 0 until DOCK_SLOTS) return normalize(dock)
         val slots = normalize(dock).toMutableList()
-        for (index in slots.indices) {
-            if (slots[index] == key) slots[index] = null
+        if (slot !in slots.indices) return slots
+        val existing = slots.indexOf(key)
+        if (existing == slot) return slots
+        if (existing >= 0) {
+            val displaced = slots[slot]
+            slots[slot] = key
+            slots[existing] = displaced
+            return slots
         }
         slots[slot] = key
         return slots

@@ -75,4 +75,5 @@ data class LauncherSettings(
     val badges: Boolean = false,
     val dismissedHomePrompt: Boolean = false,
     val clock24: Boolean = true,
+    val coinAdinkra: Boolean = true,
 )

@@ -47,6 +47,7 @@ fun SettingsScreen(
     onAnimation: (AnimIntensity) -> Unit,
     onBadges: (Boolean) -> Unit,
     onClock24: (Boolean) -> Unit,
+    onCoinAdinkra: (Boolean) -> Unit,
     onRequestHome: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -135,6 +136,16 @@ fun SettingsScreen(
                 ),
             )
         }
+
+        SpacerLabel(stringResource(R.string.coin_style))
+        Segmented(
+            options = listOf(
+                true to stringResource(R.string.coin_adinkra),
+                false to stringResource(R.string.coin_icons),
+            ),
+            selected = settings.coinAdinkra,
+            onSelect = onCoinAdinkra,
+        )
 
         Section(stringResource(R.string.section_home))
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

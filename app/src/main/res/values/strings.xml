@@ -65,6 +65,9 @@
     <string name="weather_city">Kumasi</string>
     <string name="weather_temp">—</string>
     <string name="weather_condition">Forecast placeholder</string>
+    <string name="coin_style">Coin style: Adinkra symbols / App icons</string>
+    <string name="coin_adinkra">Adinkra symbols</string>
+    <string name="coin_icons">App icons</string>
     <string name="clock_24">24-hour clock</string>
     <string name="clock_24_body">Midnight Clock uses 24-hour time when this is on.</string>
     <string name="menu_edit">Edit</string>

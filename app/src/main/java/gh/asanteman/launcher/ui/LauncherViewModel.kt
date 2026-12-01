@@ -50,6 +50,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setClock24(enabled: Boolean) = repository.updateSettings { it.copy(clock24 = enabled) }
 
+    fun setCoinAdinkra(enabled: Boolean) = repository.updateSettings { it.copy(coinAdinkra = enabled) }
+
     fun editApp(key: AppKey, label: String, iconStyle: String?) = repository.editApp(key, label, iconStyle)
 
     fun dismissHomePrompt() = repository.updateSettings { it.copy(dismissedHomePrompt = true) }

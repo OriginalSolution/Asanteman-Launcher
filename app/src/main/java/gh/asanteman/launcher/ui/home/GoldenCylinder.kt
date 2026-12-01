@@ -3,11 +3,14 @@ package gh.asanteman.launcher.ui.home
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -33,7 +36,7 @@ import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.logic.GridLayout
 import gh.asanteman.launcher.ui.components.DockBar
 import gh.asanteman.launcher.ui.components.DockStyle
-import gh.asanteman.launcher.ui.components.HomeGrid
+import gh.asanteman.launcher.ui.components.HomeCell
 import gh.asanteman.launcher.ui.components.IconStyle
 import gh.asanteman.launcher.ui.components.SettingsButton
 import gh.asanteman.launcher.ui.components.Wordmark
@@ -118,50 +121,45 @@ fun GoldenCylinderHome(
                         style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round),
                     )
                     drawLine(
-                        brush = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent)),
-                        start = androidx.compose.ui.geometry.Offset(size.width * 0.22f, 24.dp.toPx()),
-                        end = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height - 24.dp.toPx()),
-                        strokeWidth = 10.dp.toPx(),
+                        brush = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.7f), Color.Transparent)),
+                        start = androidx.compose.ui.geometry.Offset(size.width * 0.34f, 18.dp.toPx()),
+                        end = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height - 18.dp.toPx()),
+                        strokeWidth = 16.dp.toPx(),
+                    )
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(
+                                Color(0xCC050403),
+                                Color(0x22000000),
+                                Color.Transparent,
+                                Color(0x22000000),
+                                Color(0xCC050403),
+                            ),
+                        ),
                     )
                 }
                 HorizontalPager(
                     state = pager,
                     modifier = Modifier.fillMaxSize().padding(vertical = 22.dp, horizontal = 10.dp),
-                    contentPadding = PaddingValues(horizontal = 72.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp),
                     beyondViewportPageCount = 1,
                     userScrollEnabled = !drag.active,
                 ) { page ->
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                if (policy.off) return@graphicsLayer
-                                val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
-                                val distance = abs(offset).coerceIn(0f, 1.4f)
-                                rotationY = offset * 78f
-                                cameraDistance = 6.2f * density
-                                translationX = offset * size.width * 0.08f
-                                scaleX = 1f - distance * 0.22f
-                                scaleY = 1f - distance * 0.12f
-                                alpha = (1f - distance * 0.55f).coerceIn(0.2f, 1f)
-                            },
-                    ) {
-                        HomeGrid(
-                            apps = apps,
-                            page = page,
-                            columns = faceColumns,
-                            rows = faceRows,
-                            iconSize = iconSize,
-                            style = IconStyle.DISC,
-                            drag = drag,
-                            bounds = bounds,
-                            badgeOf = badgeOf,
-                            onLaunch = onLaunch,
-                            onMenu = onMenu,
-                            onDragFinished = onDragFinished,
-                            edgeCurve = true,
-                        )
-                    }
+                    val shift = if (policy.off) 0f else (pager.currentPage - page) + pager.currentPageOffsetFraction
+                    CylinderDrum(
+                        apps = apps,
+                        page = page,
+                        columns = faceColumns,
+                        rows = faceRows,
+                        iconSize = iconSize,
+                        shift = shift,
+                        drag = drag,
+                        bounds = bounds,
+                        badgeOf = badgeOf,
+                        onLaunch = onLaunch,
+                        onMenu = onMenu,
+                        onDragFinished = onDragFinished,
+                    )
                 }
             }
             DockBar(
@@ -176,6 +174,70 @@ fun GoldenCylinderHome(
                 onDragFinished = onDragFinished,
                 modifier = Modifier.pointerSwipeUp(onOpenDrawer),
             )
+        }
+    }
+}
+
+@Composable
+private fun CylinderDrum(
+    apps: List<InstalledApp>,
+    page: Int,
+    columns: Int,
+    rows: Int,
+    iconSize: Dp,
+    shift: Float,
+    drag: DragController,
+    bounds: BoundsRegistry,
+    badgeOf: (String) -> Int,
+    onLaunch: (InstalledApp, Rect) -> Unit,
+    onMenu: (InstalledApp, Rect) -> Unit,
+    onDragFinished: () -> Unit,
+) {
+    val slots = (0 until columns).map { page to it }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columnWidth = maxWidth / columns
+        slots.forEach { (sourcePage, sourceColumn) ->
+            val visual = if (sourcePage < page) -1 else if (sourcePage > page) columns else sourceColumn
+            val center = (columns - 1) / 2f
+            val angle = (visual - center) * 48f + shift * 18f
+            if (abs(angle) > 86f) return@forEach
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .width(columnWidth)
+                    .fillMaxHeight()
+                    .graphicsLayer {
+                        rotationY = angle
+                        cameraDistance = 5.5f * density
+                        val radians = Math.toRadians(angle.toDouble())
+                        val facing = kotlin.math.cos(radians).toFloat().coerceIn(0f, 1f)
+                        val falloff = facing * facing
+                        val along = kotlin.math.sin(radians).toFloat()
+                        scaleX = 0.22f + 0.78f * falloff
+                        scaleY = 0.55f + 0.45f * falloff
+                        alpha = 0.08f + 0.92f * falloff
+                        translationX = along * size.width * 1.25f
+                    },
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                for (row in 0 until rows) {
+                    val global = sourcePage * columns * rows + row * columns + sourceColumn
+                    HomeCell(
+                        app = apps.getOrNull(global),
+                        globalIndex = global,
+                        style = IconStyle.DISC,
+                        iconSize = iconSize,
+                        badge = apps.getOrNull(global)?.let { badgeOf(it.key.packageName) } ?: 0,
+                        drag = drag,
+                        bounds = bounds,
+                        onLaunch = onLaunch,
+                        onMenu = onMenu,
+                        onDragFinished = onDragFinished,
+                        showLabel = true,
+                    )
+                }
+            }
         }
     }
 }
