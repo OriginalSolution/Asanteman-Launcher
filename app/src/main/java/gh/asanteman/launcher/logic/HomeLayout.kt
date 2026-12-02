@@ -100,6 +100,8 @@ object HomeLayout {
             append(key.packageName)
             append('\t')
             append(key.className)
+            append('\t')
+            append(key.userSerial)
             append('\n')
         }
         normalize(dock).forEachIndexed { index, key ->
@@ -110,6 +112,8 @@ object HomeLayout {
                 append(key.packageName)
                 append('\t')
                 append(key.className)
+                append('\t')
+                append(key.userSerial)
                 append('\n')
             }
         }
@@ -122,8 +126,9 @@ object HomeLayout {
         raw.lineSequence().forEach { line ->
             if (line.isBlank()) return@forEach
             val parts = line.split('\t')
-            if (parts.size != 3) return@forEach
-            val key = AppKey.parse(parts[1], parts[2]) ?: return@forEach
+            if (parts.size < 3) return@forEach
+            val serial = parts.getOrNull(3)?.toLongOrNull() ?: 0L
+            val key = AppKey.parse(parts[1], parts[2], serial) ?: return@forEach
             when {
                 parts[0] == "H" -> home += key
                 parts[0].length == 2 && parts[0][0] == 'D' -> {

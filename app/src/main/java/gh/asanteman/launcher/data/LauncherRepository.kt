@@ -1,9 +1,9 @@
 package gh.asanteman.launcher.data
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
+import android.content.pm.LauncherApps
+import android.os.Process
+import android.os.UserManager
 import gh.asanteman.launcher.logic.AppKey
 import gh.asanteman.launcher.logic.AnimIntensity
 import gh.asanteman.launcher.logic.GridDensity
@@ -123,28 +123,39 @@ class LauncherRepository(context: Context) {
     }
 
     private fun queryApps(): List<InstalledApp> {
-        val pm = appContext.packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = if (Build.VERSION.SDK_INT >= 33) {
-            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.queryIntentActivities(intent, 0)
-        }
+        val launcherApps = appContext.getSystemService(LauncherApps::class.java) ?: return emptyList()
+        val userManager = appContext.getSystemService(UserManager::class.java)
         val self = appContext.packageName
-        return resolved.mapNotNull { info ->
-            val activity = info.activityInfo ?: return@mapNotNull null
-            if (activity.packageName == self) return@mapNotNull null
-            val key = AppKey(activity.packageName, activity.name)
-            val fallback = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: activity.packageName
-            val custom = customFor(key)
-            InstalledApp(
-                key = key,
-                label = custom?.label?.takeIf { it.isNotBlank() } ?: fallback,
-                iconStyle = custom?.style,
-            )
-        }.distinctBy { it.key }
-            .sortedBy { it.label.lowercase() }
+        val mine = Process.myUserHandle()
+        val mySerial = userManager?.getSerialNumberForUser(mine) ?: 0L
+        val users = try {
+            launcherApps.profiles
+        } catch (_: SecurityException) {
+            listOf(mine)
+        }
+        val found = ArrayList<InstalledApp>()
+        for (user in users) {
+            val serial = userManager?.getSerialNumberForUser(user) ?: mySerial
+            val activities = try {
+                launcherApps.getActivityList(null, user)
+            } catch (_: SecurityException) {
+                emptyList()
+            }
+            for (info in activities) {
+                val component = info.componentName
+                if (component.packageName == self && serial == mySerial) continue
+                val key = AppKey(component.packageName, component.className, serial)
+                val fallback = info.label?.toString()?.takeIf { it.isNotBlank() } ?: component.packageName
+                val custom = customFor(key)
+                found += InstalledApp(
+                    key = key,
+                    label = custom?.label?.takeIf { it.isNotBlank() } ?: fallback,
+                    iconStyle = custom?.style,
+                    work = serial != mySerial,
+                )
+            }
+        }
+        return found.distinctBy { it.key }.sortedBy { it.label.lowercase() }
     }
 
     private fun persistLayout() {

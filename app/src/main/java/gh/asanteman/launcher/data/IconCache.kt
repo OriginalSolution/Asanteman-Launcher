@@ -2,8 +2,11 @@ package gh.asanteman.launcher.data
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Process
+import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import gh.asanteman.launcher.logic.AppKey
@@ -25,9 +28,7 @@ object IconCache {
             cache[key.id]?.let { return@withPermit it }
             withContext(Dispatchers.IO) {
                 try {
-                    val drawable = context.packageManager.getActivityIcon(
-                        ComponentName(key.packageName, key.className),
-                    )
+                    val drawable = iconFor(context, key) ?: return@withContext null
                     val bitmap = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(bitmap)
                     drawable.setBounds(0, 0, 160, 160)
@@ -39,6 +40,30 @@ object IconCache {
                     null
                 }
             }
+        }
+    }
+
+    private fun iconFor(context: Context, key: AppKey): android.graphics.drawable.Drawable? {
+        val launcherApps = context.getSystemService(LauncherApps::class.java)
+        val userManager = context.getSystemService(UserManager::class.java)
+        val user = if (key.userSerial == 0L) {
+            Process.myUserHandle()
+        } else {
+            userManager?.getUserForSerialNumber(key.userSerial)
+        }
+        if (launcherApps != null && user != null) {
+            val match = try {
+                launcherApps.getActivityList(key.packageName, user)
+                    .firstOrNull { it.componentName.className == key.className }
+            } catch (_: SecurityException) {
+                null
+            }
+            match?.getIcon(0)?.let { return it }
+        }
+        return try {
+            context.packageManager.getActivityIcon(ComponentName(key.packageName, key.className))
+        } catch (_: Exception) {
+            null
         }
     }
 

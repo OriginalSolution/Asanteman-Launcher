@@ -56,7 +56,11 @@ import gh.asanteman.launcher.data.InstalledApp
 import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.logic.GridLayout
 import gh.asanteman.launcher.media.NowPlaying
+import androidx.compose.ui.platform.LocalContext
+import gh.asanteman.launcher.ui.StatusShade
 import gh.asanteman.launcher.ui.components.DockBar
+import gh.asanteman.launcher.ui.homeFieldGestures
+import gh.asanteman.launcher.ui.leaveEdgeForBackGesture
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.HomeGrid
 import gh.asanteman.launcher.ui.components.IconStyle
@@ -98,6 +102,7 @@ fun FloatingGlassHome(
     onNext: () -> Unit = {},
     onDragFinished: () -> Unit,
 ) {
+    val context = LocalContext.current
     val pages = GridLayout.pageCount(apps.size, columns, rows) + 1
     val tilt = rememberTilt(policy.tiltGain > 0f)
     val pager = rememberPagerState { pages.coerceAtLeast(1) }
@@ -133,7 +138,11 @@ fun FloatingGlassHome(
             }
             HorizontalPager(
                 state = pager,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .homeFieldGestures({ onOpenDrawer("") }) { StatusShade.expand(context) }
+                    .leaveEdgeForBackGesture(),
                 userScrollEnabled = !drag.active,
             ) { page ->
                 if (page == 0) {

@@ -24,7 +24,11 @@ import androidx.compose.ui.unit.sp
 import gh.asanteman.launcher.data.InstalledApp
 import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.logic.GridLayout
+import androidx.compose.ui.platform.LocalContext
+import gh.asanteman.launcher.ui.StatusShade
 import gh.asanteman.launcher.ui.components.DockBar
+import gh.asanteman.launcher.ui.homeFieldGestures
+import gh.asanteman.launcher.ui.leaveEdgeForBackGesture
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.HomeGrid
 import gh.asanteman.launcher.ui.components.IconStyle
@@ -54,6 +58,7 @@ fun RoyalGoldHome(
     onSettings: () -> Unit,
     onDragFinished: () -> Unit,
 ) {
+    val context = LocalContext.current
     val pages = GridLayout.pageCount(apps.size, columns, rows)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (!policy.off) {
@@ -70,7 +75,10 @@ fun RoyalGoldHome(
             policy = policy,
             resetSignal = resetSignal,
             motion = PageMotion.ROYAL,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .homeFieldGestures(onOpenDrawer) { StatusShade.expand(context) }
+                .leaveEdgeForBackGesture(),
         ) { page ->
             HomeGrid(
                 apps = apps,

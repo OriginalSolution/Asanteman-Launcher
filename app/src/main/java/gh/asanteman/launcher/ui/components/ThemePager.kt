@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.ui.anim.LocalEffectsReady
+import gh.asanteman.launcher.ui.leaveEdgeForBackGesture
 import kotlin.math.abs
 
 enum class PageMotion { CYLINDER, GLASS, ROYAL }
@@ -47,7 +48,8 @@ fun ThemePager(
             state = state,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1f)
+                .leaveEdgeForBackGesture(),
             beyondViewportPageCount = 1,
             userScrollEnabled = !dragActive,
         ) { page ->

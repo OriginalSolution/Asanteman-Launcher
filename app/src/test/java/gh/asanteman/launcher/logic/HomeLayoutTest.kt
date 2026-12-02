@@ -78,6 +78,9 @@ class HomeLayoutTest {
         val dock = listOf<AppKey?>(null, key("com.a"), null, null, key("com.b"))
         val encoded = HomeLayout.encode(home, dock)
         assertEquals(home to dock, HomeLayout.decode(encoded))
+        val work = AppKey("com.work", "com.work.Main", userSerial = 12)
+        val encodedWork = HomeLayout.encode(listOf(work), listOf(work, null, null, null, null))
+        assertEquals(work, HomeLayout.decode(encodedWork).first.single())
         val dirty = encoded + "nope\nD9\tcom.a\tcom.a.Main\nH\tonlyone\n"
         assertEquals(home to dock, HomeLayout.decode(dirty))
         assertEquals(emptyList<AppKey>() to List(5) { null }, HomeLayout.decode("   "))

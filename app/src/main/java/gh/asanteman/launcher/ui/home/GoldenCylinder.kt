@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,7 +35,10 @@ import gh.asanteman.launcher.R
 import gh.asanteman.launcher.data.InstalledApp
 import gh.asanteman.launcher.logic.AnimPolicy
 import gh.asanteman.launcher.logic.GridLayout
+import gh.asanteman.launcher.ui.StatusShade
 import gh.asanteman.launcher.ui.components.DockBar
+import gh.asanteman.launcher.ui.homeFieldGestures
+import gh.asanteman.launcher.ui.leaveEdgeForBackGesture
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.HomeCell
 import gh.asanteman.launcher.ui.components.IconStyle
@@ -64,6 +68,7 @@ fun GoldenCylinderHome(
     onSettings: () -> Unit,
     onDragFinished: () -> Unit,
 ) {
+    val context = LocalContext.current
     val faceColumns = columns.coerceIn(3, 5)
     val faceRows = rows.coerceIn(3, 4)
     val pages = GridLayout.pageCount(apps.size, faceColumns, faceRows)
@@ -92,7 +97,9 @@ fun GoldenCylinderHome(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .homeFieldGestures(onOpenDrawer) { StatusShade.expand(context) }
+                    .leaveEdgeForBackGesture(),
             ) {
                 Canvas(Modifier.fillMaxSize().padding(vertical = 10.dp)) {
                     val body = Rect(18.dp.toPx(), 18.dp.toPx(), size.width - 18.dp.toPx(), size.height - 18.dp.toPx())
@@ -140,7 +147,7 @@ fun GoldenCylinderHome(
                 }
                 HorizontalPager(
                     state = pager,
-                    modifier = Modifier.fillMaxSize().padding(vertical = 22.dp, horizontal = 10.dp),
+                    modifier = Modifier.fillMaxSize().padding(vertical = 22.dp, horizontal = 10.dp).leaveEdgeForBackGesture(),
                     contentPadding = PaddingValues(horizontal = 0.dp),
                     beyondViewportPageCount = 1,
                     userScrollEnabled = !drag.active,

@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -110,6 +112,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerQuery by remember { mutableStateOf("") }
     var settingsOpen by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<MenuRequest?>(null) }
+    var shortcuts by remember { mutableStateOf<List<AppShortcut>>(emptyList()) }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var launch by remember { mutableStateOf<LaunchRequest?>(null) }
     var resetSignal by remember { mutableIntStateOf(0) }
@@ -144,6 +147,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     LaunchedEffect(drag.active) {
         if (drag.active) menu = null
     }
+    LaunchedEffect(menu?.app?.key) {
+        val key = menu?.app?.key
+        shortcuts = if (key == null) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) { Shortcuts.load(context, key) }
+        }
+    }
 
     BackHandler(enabled = true) {
         when {
@@ -159,8 +170,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     fun openApp(app: InstalledApp, anchor: Rect) {
         if (launch != null) return
         menu = null
+        val bounds = android.graphics.Rect(
+            anchor.left.toInt(),
+            anchor.top.toInt(),
+            anchor.right.toInt(),
+            anchor.bottom.toInt(),
+        )
         if (motion.policy.off) {
-            AppActions.launch(context, app.key)
+            AppActions.launch(context, app.key, bounds)
         } else {
             launch = LaunchRequest(app, anchor)
         }
@@ -334,7 +351,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         val request = menu
         if (request != null) {
             val lotus = settings.theme == ThemeId.ROYAL
-            val actions = buildMenu(request, lotus, viewModel, context, onEdit = { editing = it }) { menu = null }
+            val actions = buildMenu(
+                request,
+                lotus,
+                shortcuts,
+                viewModel,
+                context,
+                onEdit = { editing = it },
+            ) { menu = null }
             ActionMenu(
                 anchor = request.anchor,
                 rootOrigin = rootOrigin,
@@ -407,7 +431,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 style = style,
                 onFinished = {
                     launch = null
-                    AppActions.launch(context, pending.app.key)
+                    AppActions.launch(
+                        context,
+                        pending.app.key,
+                        android.graphics.Rect(
+                            pending.anchor.left.toInt(),
+                            pending.anchor.top.toInt(),
+                            pending.anchor.right.toInt(),
+                            pending.anchor.bottom.toInt(),
+                        ),
+                    )
                 },
             )
         }
@@ -420,14 +453,32 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 private fun buildMenu(
     request: MenuRequest,
     lotus: Boolean,
+    shortcuts: List<AppShortcut>,
     viewModel: LauncherViewModel,
     context: android.content.Context,
     onEdit: (InstalledApp) -> Unit,
     dismiss: () -> Unit,
 ): List<MenuAction> {
+    val shortcutActions = shortcuts.map { shortcut ->
+        MenuAction(shortcut.label) {
+            val anchor = request.anchor
+            AppActions.startShortcut(
+                context,
+                request.app.key,
+                shortcut.id,
+                android.graphics.Rect(
+                    anchor.left.toInt(),
+                    anchor.top.toInt(),
+                    anchor.right.toInt(),
+                    anchor.bottom.toInt(),
+                ),
+            )
+            dismiss()
+        }
+    }
     if (lotus) {
         val slot = request.dockSlot
-        return listOf(
+        return shortcutActions + listOf(
             MenuAction(stringResource(R.string.menu_edit)) {
                 onEdit(request.app)
                 dismiss()
@@ -451,7 +502,8 @@ private fun buildMenu(
         )
     }
     val already = stringResource(R.string.already_home)
-    val actions = mutableListOf(
+    val actions = shortcutActions.toMutableList()
+    actions += listOf(
         MenuAction(stringResource(R.string.app_info)) {
             AppActions.info(context, request.app.key)
             dismiss()

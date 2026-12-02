@@ -6,14 +6,16 @@ package gh.asanteman.launcher.logic
 data class AppKey(
     val packageName: String,
     val className: String,
+    val userSerial: Long = 0,
 ) {
-    val id: String get() = "$packageName/$className"
+    val id: String
+        get() = if (userSerial == 0L) "$packageName/$className" else "$packageName/$className#$userSerial"
 
     companion object {
-        fun parse(packageName: String?, className: String?): AppKey? {
+        fun parse(packageName: String?, className: String?, userSerial: Long = 0): AppKey? {
             if (packageName.isNullOrBlank() || className.isNullOrBlank()) return null
             if (packageName.contains('\t') || className.contains('\t')) return null
-            return AppKey(packageName, className)
+            return AppKey(packageName, className, userSerial)
         }
     }
 }

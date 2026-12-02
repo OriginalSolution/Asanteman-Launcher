@@ -19,13 +19,16 @@ class AsantemanNotificationListener : NotificationListenerService() {
     private fun publish() {
         val app = applicationContext as? AsantemanApp ?: return
         val counts = try {
-            activeNotifications.orEmpty()
-                .asSequence()
+            val notices = activeNotifications.orEmpty()
                 .filter { it.packageName != packageName }
-                .filter { (it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0 }
-                .groupingBy { it.packageName }
-                .eachCount()
-                .filterValues { it > 0 }
+                .map { posted ->
+                    BadgeNotice(
+                        packageName = posted.packageName,
+                        number = posted.notification.number,
+                        groupSummary = (posted.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) != 0,
+                    )
+                }
+            BadgeCounts.from(notices)
         } catch (_: Exception) {
             emptyMap()
         }

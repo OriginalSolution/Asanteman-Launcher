@@ -107,6 +107,7 @@ fun AppGlyph(
     modifier: Modifier = Modifier,
     iconSize: Dp = 56.dp,
     packageName: String? = null,
+    work: Boolean = false,
 ) {
     val useSymbol = LocalCoinAdinkra.current && packageName != null
     val finish = LocalAdinkraFinish.current
@@ -133,6 +134,19 @@ fun AppGlyph(
                     color = if (style == IconStyle.COIN) Ashanti.GoldDeep else Ashanti.GoldBright,
                     fontSize = (iconSize.value * 0.34f).sp,
                 )
+            }
+        }
+        if (work) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(bottom = 1.dp, start = 1.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(Ashanti.GoldDeep),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "W", color = Ashanti.GoldBright, fontSize = 8.sp)
             }
         }
         if (badge > 0) {
@@ -354,6 +368,7 @@ private fun AppIconButton(
                     badge = badge,
                     iconSize = iconSize,
                     packageName = app.key.packageName,
+                    work = app.work,
                 )
             }
         }

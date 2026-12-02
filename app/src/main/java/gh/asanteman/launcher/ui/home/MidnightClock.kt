@@ -34,7 +34,10 @@ import gh.asanteman.launcher.logic.clockReading
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import gh.asanteman.launcher.R
+import androidx.compose.ui.platform.LocalContext
+import gh.asanteman.launcher.ui.StatusShade
 import gh.asanteman.launcher.ui.components.DockBar
+import gh.asanteman.launcher.ui.homeFieldGestures
 import gh.asanteman.launcher.ui.components.Wordmark
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.IconStyle
@@ -62,6 +65,7 @@ fun MidnightClockHome(
     onDragFinished: () -> Unit,
     use24Hour: Boolean = true,
 ) {
+    val context = LocalContext.current
     Box(
         Modifier
             .fillMaxSize()
@@ -91,9 +95,15 @@ fun MidnightClockHome(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 18.dp)
-                    .height(168.dp),
+                    .height(168.dp)
+                    .homeFieldGestures(onOpenDrawer) { StatusShade.expand(context) },
             )
-            Box(Modifier.weight(1f))
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .homeFieldGestures(onOpenDrawer) { StatusShade.expand(context) },
+            )
             SwipeHint(onOpenDrawer, subtle = true, modifier = Modifier.padding(bottom = 2.dp))
             DockBar(
                 slots = dock,
