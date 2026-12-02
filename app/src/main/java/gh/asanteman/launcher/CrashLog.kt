@@ -10,7 +10,14 @@ import java.io.File
  */
 object CrashLog {
     private const val FILE = "last-crash.txt"
+    private const val PENDING = "last-crash.pending"
     private const val MAX_CHARS = 12_000
+
+    /** This handler never calls Process.killProcess or System.exit. */
+    const val EXITS_PROCESS = false
+
+    fun shouldShowOnLaunch(hasPendingCrash: Boolean, continued: Boolean): Boolean =
+        hasPendingCrash && !continued
 
     fun install(app: Application) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -32,6 +39,7 @@ object CrashLog {
             context.openFileOutput(FILE, Context.MODE_PRIVATE).use { output ->
                 output.write(text.take(MAX_CHARS).toByteArray())
             }
+            context.openFileOutput(PENDING, Context.MODE_PRIVATE).use { it.write(byteArrayOf(1)) }
         } catch (_: Exception) {
         }
     }
@@ -41,5 +49,15 @@ object CrashLog {
         if (!file.exists()) null else file.readText().take(MAX_CHARS).takeIf { it.isNotBlank() }
     } catch (_: Exception) {
         null
+    }
+
+    fun readPending(context: Context): String? {
+        val pending = File(context.filesDir, PENDING)
+        if (!pending.exists()) return null
+        return read(context)
+    }
+
+    fun acknowledge(context: Context) {
+        File(context.filesDir, PENDING).delete()
     }
 }

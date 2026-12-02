@@ -29,9 +29,13 @@ class AsantemanApp : Application() {
                 StrictMode.VmPolicy.Builder().detectAll().penaltyLog().build(),
             )
         }
-        HomeRole.restoreLaunchable(this)
-        repository = LauncherRepository(this)
-        nowPlaying = NowPlayingMonitor(this)
-        LauncherAppsMonitor(this).start()
+        try {
+            HomeRole.restoreLaunchable(this)
+            repository = LauncherRepository(this)
+            nowPlaying = NowPlayingMonitor(this)
+            LauncherAppsMonitor(this).start()
+        } catch (error: Throwable) {
+            CrashLog.write(this, CrashLog.format("app", error))
+        }
     }
 }

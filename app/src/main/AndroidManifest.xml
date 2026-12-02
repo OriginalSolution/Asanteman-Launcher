@@ -35,35 +35,29 @@
         android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true">
 
-        <!-- Icon entry. No home-task flags, so Finder can always open it. -->
+        <!-- Stale Finder shortcuts may still name this class. It is not the icon. -->
         <activity
             android:name=".OpenActivity"
             android:exported="true"
             android:launchMode="standard"
-            android:excludeFromRecents="false"
-            android:theme="@style/Theme.Asanteman.Splash">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Asanteman.Splash" />
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:clearTaskOnLaunch="true"
-            android:stateNotNeeded="true"
             android:excludeFromRecents="false"
             android:resumeWhilePausing="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Asanteman.Splash">
-            <!-- HOME + DEFAULT makes this a home app. The icon lives on OpenActivity. -->
+            <!-- The icon and the Home button both start this activity, so the task stays in front. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 

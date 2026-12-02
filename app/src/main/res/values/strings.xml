@@ -69,6 +69,7 @@
     <string name="about_body">Kente stripes and glyphs are drawn as vectors. Weather is a placeholder. Music uses the active media session when notification access is allowed.</string>
     <string name="last_crash">Last crash</string>
     <string name="last_crash_none">No crash recorded.</string>
+    <string name="continue_home">Continue</string>
     <string name="close">Close</string>
     <string name="weather">Weather</string>
     <string name="weather_placeholder">Forecast placeholder</string>

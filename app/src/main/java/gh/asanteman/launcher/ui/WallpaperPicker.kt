@@ -280,7 +280,11 @@ private fun rememberAssetThumb(path: String): ImageBitmap? {
     var image by remember(path) { mutableStateOf(WallpaperThumbs.peek(path)) }
     LaunchedEffect(path) {
         if (image != null) return@LaunchedEffect
-        image = WallpaperThumbs.load(context, path)
+        image = try {
+            WallpaperThumbs.load(context, path)
+        } catch (_: Throwable) {
+            null
+        }
     }
     return image
 }

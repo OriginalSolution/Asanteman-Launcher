@@ -147,10 +147,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     LaunchedEffect(Unit) {
-        wallpapers = withContext(Dispatchers.IO) {
-            context.assets.open("wallpapers/wallpapers.json").bufferedReader().use {
-                gh.asanteman.launcher.logic.WallpaperCatalog.parse(it.readText())
+        wallpapers = try {
+            withContext(Dispatchers.IO) {
+                context.assets.open("wallpapers/wallpapers.json").bufferedReader().use {
+                    gh.asanteman.launcher.logic.WallpaperCatalog.parse(it.readText())
+                }
             }
+        } catch (_: Throwable) {
+            emptyList()
         }
     }
     val homePromptVisible = gh.asanteman.launcher.logic.FirstRun.showHomePrompt(
@@ -178,7 +182,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         shortcuts = if (key == null) {
             emptyList()
         } else {
-            withContext(Dispatchers.IO) { Shortcuts.load(context, key) }
+            try {
+                withContext(Dispatchers.IO) { Shortcuts.load(context, key) }
+            } catch (_: Throwable) {
+                emptyList()
+            }
         }
     }
 
