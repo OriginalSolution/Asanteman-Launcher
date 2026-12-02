@@ -150,7 +150,7 @@ fun GoldenCylinderHome(
                 }
                 HorizontalPager(
                     state = pager,
-                    modifier = Modifier.fillMaxSize().padding(vertical = 22.dp, horizontal = 10.dp).leaveEdgeForBackGesture(),
+                    modifier = Modifier.fillMaxSize().padding(vertical = 22.dp, horizontal = 10.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp),
                     beyondViewportPageCount = 1,
                     userScrollEnabled = !drag.active,

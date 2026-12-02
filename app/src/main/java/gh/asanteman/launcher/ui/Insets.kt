@@ -63,6 +63,8 @@ private fun statusBarFallbackPx(context: Context): Int {
  * Leaves the left and right system-gesture strips for Back, and claims the
  * rest of this layout so a horizontal pager is not fighting that gesture.
  */
+private var lastGestureExclusion: android.graphics.Rect? = null
+
 @Composable
 fun Modifier.leaveEdgeForBackGesture(): Modifier {
     val view = LocalView.current
@@ -81,7 +83,8 @@ fun Modifier.leaveEdgeForBackGesture(): Modifier {
             (origin.x + width - right).toInt(),
             (origin.y + height).toInt(),
         )
-        if (rect.width() <= 0 || rect.height() <= 0) return@onGloballyPositioned
+        if (rect.width() <= 0 || rect.height() <= 0 || rect == lastGestureExclusion) return@onGloballyPositioned
+        lastGestureExclusion = android.graphics.Rect(rect)
         view.rootView.systemGestureExclusionRects = listOf(rect)
     }
 }

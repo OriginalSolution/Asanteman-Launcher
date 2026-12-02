@@ -2,6 +2,9 @@ package gh.asanteman.launcher.data
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
 import android.os.UserHandle
 import gh.asanteman.launcher.AsantemanApp
 
@@ -12,11 +15,15 @@ import gh.asanteman.launcher.AsantemanApp
 class LauncherAppsMonitor(context: Context) : LauncherApps.Callback() {
     private val app = context.applicationContext as AsantemanApp
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
+    private val thread = HandlerThread("asanteman-packages").apply { start() }
+    private val handler = Handler(thread.looper)
+    private val main = Handler(Looper.getMainLooper())
+    private val reload = Runnable { app.repository.reload() }
 
     fun start() {
         val apps = launcherApps ?: return
         try {
-            apps.registerCallback(this)
+            apps.registerCallback(this, handler)
         } catch (_: SecurityException) {
         }
     }
@@ -28,15 +35,22 @@ class LauncherAppsMonitor(context: Context) : LauncherApps.Callback() {
     override fun onPackageChanged(packageName: String, user: UserHandle) = refresh(packageName)
 
     override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
-        packageNames.forEach { refresh(it) }
+        packageNames.forEach(IconCache::clearPackage)
+        schedule()
     }
 
     override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
-        packageNames.forEach { refresh(it) }
+        packageNames.forEach(IconCache::clearPackage)
+        schedule()
     }
 
     private fun refresh(packageName: String) {
         IconCache.clearPackage(packageName)
-        app.repository.reload()
+        schedule()
+    }
+
+    private fun schedule() {
+        main.removeCallbacks(reload)
+        main.postDelayed(reload, 400L)
     }
 }

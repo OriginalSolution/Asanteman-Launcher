@@ -9,6 +9,7 @@ class BadgeStore {
     val counts: StateFlow<Map<String, Int>> = countsState.asStateFlow()
 
     fun set(counts: Map<String, Int>) {
+        if (countsState.value == counts) return
         countsState.value = counts
     }
 }

@@ -24,6 +24,13 @@ class WallpaperCatalogTest {
     }
 
     @Test
+    fun thumbsAreSampledBelowTheWheelTarget() {
+        assertEquals(1, WallpaperCatalog.sampleSize(200, 200, 256))
+        assertEquals(2, WallpaperCatalog.sampleSize(360, 780, 256))
+        assertEquals(4, WallpaperCatalog.sampleSize(1768, 1472, 256))
+    }
+
+    @Test
     fun theWheelWrapsAroundTheCircle() {
         assertEquals(0f, WallpaperCatalog.circularDelta(2, 2f, 11), 0.001f)
         assertEquals(-1f, WallpaperCatalog.circularDelta(0, 1f, 11), 0.001f)

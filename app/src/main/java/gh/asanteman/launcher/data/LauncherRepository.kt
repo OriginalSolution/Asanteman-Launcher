@@ -24,9 +24,10 @@ import kotlinx.coroutines.withContext
 
 class LauncherRepository(context: Context) {
     private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs by lazy { appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var reloadJob: Job? = null
+    private var touched = 0
 
     private val _apps = MutableStateFlow<List<InstalledApp>>(emptyList())
     private val _home = MutableStateFlow<List<AppKey>>(emptyList())
@@ -39,31 +40,44 @@ class LauncherRepository(context: Context) {
     val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
 
     init {
+        scope.launch {
+            val snapshot = withContext(Dispatchers.IO) { loadSnapshot() }
+            if (touched == 0) {
+                _settings.value = snapshot.settings
+                _home.value = snapshot.home
+                _dock.value = snapshot.dock
+            }
+            reload()
+        }
+    }
+
+    private fun loadSnapshot(): StoredSnapshot {
         if (!prefs.getBoolean(KEY_COIN_MIGRATED, false)) {
             prefs.edit().putBoolean(KEY_COIN, false).putBoolean(KEY_COIN_MIGRATED, true).apply()
         }
-        _settings.value = readSettings()
         val (home, dock) = HomeLayout.decode(prefs.getString(KEY_LAYOUT, null))
-        _home.value = home
-        _dock.value = HomeLayout.normalize(dock)
-        reload()
+        return StoredSnapshot(readSettings(), home, HomeLayout.normalize(dock))
     }
 
     fun reload() {
         reloadJob?.cancel()
         reloadJob = scope.launch {
             delay(160)
-            val installed = withContext(Dispatchers.IO) { queryApps() }
-            applyInstalled(installed)
+            val loaded = withContext(Dispatchers.IO) {
+                LoadedApps(queryApps(), prefs.getBoolean(KEY_SEEDED, false))
+            }
+            applyInstalled(loaded.apps, loaded.seeded)
         }
     }
 
     fun updateSettings(transform: (LauncherSettings) -> LauncherSettings) {
+        touched++
         _settings.value = transform(_settings.value)
         persistSettings()
     }
 
     fun addToHome(key: AppKey): Boolean {
+        touched++
         val next = HomeLayout.add(_home.value, key)
         if (next == _home.value) return false
         _home.value = next
@@ -72,43 +86,48 @@ class LauncherRepository(context: Context) {
     }
 
     fun removeFromHome(key: AppKey) {
+        touched++
         _home.value = HomeLayout.remove(_home.value, key)
         persistLayout()
     }
 
     fun moveHome(from: Int, to: Int) {
+        touched++
         _home.value = HomeLayout.move(_home.value, from, to)
         persistLayout()
     }
 
     fun pinDock(slot: Int, key: AppKey) {
+        touched++
         _dock.value = HomeLayout.pin(_dock.value, slot, key)
         persistLayout()
     }
 
     fun swapDock(from: Int, to: Int) {
+        touched++
         _dock.value = HomeLayout.swapDock(_dock.value, from, to)
         persistLayout()
     }
 
     fun clearDock(slot: Int) {
+        touched++
         _dock.value = HomeLayout.clearSlot(_dock.value, slot)
         persistLayout()
     }
 
     fun editApp(key: AppKey, label: String, iconStyle: String?) {
+        touched++
         val map = readCustom().toMutableMap()
         map[key.id] = CustomApp(label.trim(), iconStyle?.takeIf { it.isNotBlank() })
         prefs.edit().putString(KEY_CUSTOM, encodeCustom(map)).apply()
         reload()
     }
 
-    private fun applyInstalled(installed: List<InstalledApp>) {
+    private fun applyInstalled(installed: List<InstalledApp>, seeded: Boolean) {
         _apps.value = installed
         val available = installed.map { it.key }.toSet()
         var home = _home.value
         var dock = _dock.value
-        val seeded = prefs.getBoolean(KEY_SEEDED, false)
         if (!seeded && home.isEmpty() && dock.all { it == null }) {
             home = installed.map { it.key }
             dock = HomeLayout.seedDock(home)
@@ -244,3 +263,11 @@ class LauncherRepository(context: Context) {
 }
 
 private data class CustomApp(val label: String, val style: String?)
+
+private data class StoredSnapshot(
+    val settings: LauncherSettings,
+    val home: List<AppKey>,
+    val dock: List<AppKey?>,
+)
+
+private data class LoadedApps(val apps: List<InstalledApp>, val seeded: Boolean)

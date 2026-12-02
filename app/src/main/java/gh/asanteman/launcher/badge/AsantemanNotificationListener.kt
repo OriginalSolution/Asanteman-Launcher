@@ -1,5 +1,6 @@
 package gh.asanteman.launcher.badge
 
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import gh.asanteman.launcher.AsantemanApp
@@ -10,13 +11,15 @@ import gh.asanteman.launcher.AsantemanApp
  * and pictures are never shown.
  */
 class AsantemanNotificationListener : NotificationListenerService() {
-    override fun onListenerConnected() = publish()
+    private var lastMediaRefresh = 0L
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) = publish()
+    override fun onListenerConnected() = publish(forceMedia = true)
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) = publish()
+    override fun onNotificationPosted(sbn: StatusBarNotification?) = publish(forceMedia = false)
 
-    private fun publish() {
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) = publish(forceMedia = false)
+
+    private fun publish(forceMedia: Boolean) {
         val app = applicationContext as? AsantemanApp ?: return
         val counts = try {
             val notices = activeNotifications.orEmpty()
@@ -33,6 +36,10 @@ class AsantemanNotificationListener : NotificationListenerService() {
             emptyMap()
         }
         app.badges.set(counts)
-        app.nowPlaying.refresh()
+        val now = SystemClock.elapsedRealtime()
+        if (forceMedia || now - lastMediaRefresh > 750L) {
+            lastMediaRefresh = now
+            app.nowPlaying.refresh()
+        }
     }
 }

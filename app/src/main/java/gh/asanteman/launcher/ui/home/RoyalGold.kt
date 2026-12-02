@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import gh.asanteman.launcher.ui.StatusShade
 import gh.asanteman.launcher.ui.components.DockBar
 import gh.asanteman.launcher.ui.homeFieldGestures
-import gh.asanteman.launcher.ui.leaveEdgeForBackGesture
 import gh.asanteman.launcher.ui.components.DockStyle
 import gh.asanteman.launcher.ui.components.HomeGrid
 import gh.asanteman.launcher.ui.components.IconStyle
@@ -81,8 +80,7 @@ fun RoyalGoldHome(
             motion = PageMotion.ROYAL,
             modifier = Modifier
                 .weight(1f)
-                .homeFieldGestures(onOpenDrawer) { StatusShade.expand(context) }
-                .leaveEdgeForBackGesture(),
+                .homeFieldGestures(onOpenDrawer) { StatusShade.expand(context) },
         ) { page ->
             HomeGrid(
                 apps = apps,

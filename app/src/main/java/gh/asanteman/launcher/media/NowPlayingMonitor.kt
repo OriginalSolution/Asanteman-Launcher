@@ -85,14 +85,15 @@ class NowPlayingMonitor(context: Context) {
         val controller = playing ?: controllers.firstOrNull()
         active = controller
         if (controller == null) {
-            state.value = null
+            if (state.value != null) state.value = null
             return
         }
         val metadata = controller.metadata
-        state.value = NowPlaying(
+        val next = NowPlaying(
             title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
             artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
             playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING,
         )
+        if (state.value != next) state.value = next
     }
 }

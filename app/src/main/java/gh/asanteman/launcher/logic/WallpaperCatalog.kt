@@ -1,5 +1,7 @@
 package gh.asanteman.launcher.logic
 
+import kotlin.math.max
+
 data class WallpaperEntry(
     val id: String,
     val name: String,
@@ -30,6 +32,15 @@ object WallpaperCatalog {
 
     fun assetFor(entry: WallpaperEntry, smallestWidthDp: Int): String =
         if (smallestWidthDp >= FOLD_SMALLEST_WIDTH_DP) entry.fold else entry.phone
+
+    /** Power-of-two downsample so a thumbnail is never decoded larger than [target] px. */
+    fun sampleSize(width: Int, height: Int, target: Int): Int {
+        if (width <= 0 || height <= 0 || target <= 0) return 1
+        var sample = 1
+        val largest = max(width, height)
+        while (largest / (sample * 2) >= target && sample < 32) sample *= 2
+        return sample
+    }
 
     fun circularDelta(index: Int, focus: Float, count: Int): Float {
         if (count <= 0) return 0f
