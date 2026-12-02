@@ -1,6 +1,8 @@
 package gh.asanteman.launcher.logic
 
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 data class WallpaperEntry(
     val id: String,
@@ -28,6 +30,11 @@ object WallpaperCatalog {
                 thumb = field("thumb"),
             )
         }.toList()
+    }
+
+    fun smallestWidthDp(widthPx: Int, heightPx: Int, densityDpi: Int): Int {
+        if (widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) return 0
+        return (min(widthPx, heightPx) * 160f / densityDpi).roundToInt()
     }
 
     fun assetFor(entry: WallpaperEntry, smallestWidthDp: Int): String =

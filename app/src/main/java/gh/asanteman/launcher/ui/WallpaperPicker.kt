@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -50,8 +51,10 @@ import gh.asanteman.launcher.R
 import gh.asanteman.launcher.logic.WallpaperCatalog
 import gh.asanteman.launcher.logic.WallpaperEntry
 import gh.asanteman.launcher.ui.theme.Ashanti
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,7 +81,7 @@ fun WallpaperPicker(
     var dragVelocity by remember { mutableFloatStateOf(0f) }
     var applying by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val widthDp = context.resources.configuration.smallestScreenWidthDp
+    val widthDp = LocalConfiguration.current.smallestScreenWidthDp
     LaunchedEffect(Unit) {
         entrance.animateTo(1f, tween(720))
     }
@@ -166,12 +169,12 @@ fun WallpaperPicker(
                                 WallpaperApplier.apply(context, focused, widthDp)
                             }
                             applying = false
-                            if (ok) {
-                                Toast.makeText(context, R.string.wallpaper_set, Toast.LENGTH_SHORT).show()
-                                onSet(focused)
-                            } else {
-                                Toast.makeText(context, R.string.wallpaper_failed, Toast.LENGTH_SHORT).show()
-                            }
+                            onSet(focused)
+                            Toast.makeText(
+                                context,
+                                if (ok) R.string.wallpaper_set else R.string.wallpaper_failed,
+                                Toast.LENGTH_LONG,
+                            ).show()
                         }
                     }
                     .padding(horizontal = 28.dp, vertical = 12.dp),
@@ -282,7 +285,10 @@ private fun rememberAssetThumb(path: String): ImageBitmap? {
         if (image != null) return@LaunchedEffect
         image = try {
             WallpaperThumbs.load(context, path)
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Log.e("AsantemanWallpaper", "Could not load thumb $path", error)
             null
         }
     }

@@ -1,5 +1,6 @@
 package gh.asanteman.launcher.ui
 
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -115,6 +117,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var shortcuts by remember { mutableStateOf<List<AppShortcut>>(emptyList()) }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var wallpapers by remember { mutableStateOf<List<gh.asanteman.launcher.logic.WallpaperEntry>>(emptyList()) }
+    var wallpaperError by remember { mutableStateOf<String?>(null) }
     var wallpaperRequested by remember { mutableStateOf(false) }
     var launch by remember { mutableStateOf<LaunchRequest?>(null) }
     var resetSignal by remember { mutableIntStateOf(0) }
@@ -147,14 +150,30 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     LaunchedEffect(Unit) {
-        wallpapers = try {
-            withContext(Dispatchers.IO) {
+        try {
+            wallpapers = withContext(Dispatchers.IO) {
                 context.assets.open("wallpapers/wallpapers.json").bufferedReader().use {
                     gh.asanteman.launcher.logic.WallpaperCatalog.parse(it.readText())
                 }
             }
-        } catch (_: Throwable) {
-            emptyList()
+            wallpaperError = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            val message = error.message ?: error.javaClass.simpleName
+            wallpaperError = message
+            Log.e("AsantemanWallpaper", "Could not load the wallpaper catalog", error)
+        }
+    }
+    LaunchedEffect(wallpaperRequested, wallpapers, wallpaperError) {
+        val message = wallpaperError
+        if (wallpaperRequested && wallpapers.isEmpty() && message != null) {
+            Toast.makeText(
+                context,
+                context.getString(gh.asanteman.launcher.R.string.wallpaper_catalog_failed, message),
+                Toast.LENGTH_LONG,
+            ).show()
+            wallpaperRequested = false
         }
     }
     val homePromptVisible = gh.asanteman.launcher.logic.FirstRun.showHomePrompt(
@@ -245,6 +264,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
 
+    val chosenWallpaper = wallpapers.firstOrNull { it.id == settings.wallpaperId }
     val style = iconStyle(settings.theme)
     val adinkraFinish = when (settings.theme) {
         ThemeId.GLASS -> AdinkraFinish.GLASS
@@ -255,7 +275,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     CompositionLocalProvider(
         LocalCoinAdinkra provides settings.coinAdinkra,
         LocalAdinkraFinish provides adinkraFinish,
-        LocalHomeWallpaper provides settings.showWallpaper,
+        LocalHomeWallpaper provides (settings.showWallpaper && chosenWallpaper != null),
     ) {
     Box(
         Modifier
@@ -265,7 +285,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 rootSize = coords.size
             },
     ) {
-        ThemeBackdrop(settings.theme, motion.policy)
+        ThemeBackdrop(
+            theme = settings.theme,
+            policy = motion.policy,
+            wallpaper = chosenWallpaper,
+        )
         Box(
             Modifier
                 .fillMaxSize()
@@ -724,16 +748,18 @@ private fun DragGhost(
 }
 
 @Composable
-private fun ThemeBackdrop(theme: ThemeId, policy: AnimPolicy) {
+private fun ThemeBackdrop(
+    theme: ThemeId,
+    policy: AnimPolicy,
+    wallpaper: gh.asanteman.launcher.logic.WallpaperEntry?,
+) {
     val effectsReady = LocalEffectsReady.current
-    val showWallpaper = LocalHomeWallpaper.current
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(if (showWallpaper) Color.Transparent else Color.Black),
-    )
-    if (showWallpaper) {
-        Box(Modifier.fillMaxSize().background(Color(0x99070605)))
+    val picture = wallpaper.takeIf { LocalHomeWallpaper.current }
+    if (picture != null) {
+        WallpaperBackdrop(picture)
+        Box(Modifier.fillMaxSize().background(Color(0x66070605)))
+    } else {
+        Box(Modifier.fillMaxSize().background(Color.Black))
     }
     if (theme == ThemeId.ROYAL && effectsReady && policy.particles >= 36) {
         AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())

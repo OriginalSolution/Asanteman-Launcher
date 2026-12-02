@@ -27,10 +27,11 @@
     <string name="set_wallpaper">Set wallpaper</string>
     <string name="maybe_later">Maybe later</string>
     <string name="wallpaper_set">Wallpaper set</string>
-    <string name="wallpaper_failed">Couldn\'t set the wallpaper</string>
+    <string name="wallpaper_failed">Couldn\'t set the system wallpaper. Asanteman will still show it.</string>
+    <string name="wallpaper_catalog_failed">Couldn\'t open wallpapers: %1$s</string>
     <string name="change_wallpaper">Change wallpaper</string>
     <string name="show_wallpaper">Show wallpaper on home</string>
-    <string name="show_wallpaper_body">Lets the wallpaper show through the home screen after you pick one.</string>
+    <string name="show_wallpaper_body">Draws the wallpaper you picked behind the home screen. On after you pick one.</string>
     <string name="not_now">Not now</string>
     <string name="settings_title">Settings</string>
     <string name="settings_live">Changes apply immediately.</string>

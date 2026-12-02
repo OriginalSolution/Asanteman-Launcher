@@ -58,9 +58,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissWallpaperPicker() = repository.updateSettings { it.copy(wallpaperPickerShown = true) }
 
-    fun wallpaperChosen(id: String) = repository.updateSettings {
-        it.copy(wallpaperPickerShown = true, showWallpaper = true, wallpaperId = id)
-    }
+    fun wallpaperChosen(id: String) = repository.updateSettings { it.withChosenWallpaper(id) }
 
     fun setShowWallpaper(enabled: Boolean) = repository.updateSettings { it.copy(showWallpaper = enabled) }
 

@@ -112,14 +112,14 @@ fun FloatingGlassHome(
         if (policy.off) pager.scrollToPage(0) else pager.animateScrollToPage(0)
     }
     Box(Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.bg_glass_kente),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = if (showWallpaper) 0.22f else 1f },
-        )
+        if (!showWallpaper) {
+            Image(
+                painter = painterResource(R.drawable.bg_glass_kente),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Canvas(Modifier.fillMaxSize()) {
             val step = 42.dp.toPx()
             var x = 0f

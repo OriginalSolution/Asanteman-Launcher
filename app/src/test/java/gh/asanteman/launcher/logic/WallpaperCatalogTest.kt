@@ -1,7 +1,9 @@
 package gh.asanteman.launcher.logic
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class WallpaperCatalogTest {
     private val json = """
@@ -21,6 +23,38 @@ class WallpaperCatalogTest {
         assertEquals(ThemeId.MIDNIGHT, ThemeId.forInstall(stored = null, existingInstall = false))
         assertEquals(ThemeId.CYLINDER, ThemeId.forInstall(stored = null, existingInstall = true))
         assertEquals(ThemeId.ROYAL, ThemeId.forInstall(stored = "ROYAL", existingInstall = true))
+    }
+
+    @Test
+    fun pickingAWallpaperTurnsTheHomePictureOn() {
+        val chosen = LauncherSettings().withChosenWallpaper("01-opoku-ware-watch")
+        assertTrue(chosen.showWallpaper)
+        assertTrue(chosen.wallpaperPickerShown)
+        assertEquals("01-opoku-ware-watch", chosen.wallpaperId)
+    }
+
+    @Test
+    fun theFoldInnerScreenUsesTheWideAssetAndTheCoverUsesThePhoneAsset() {
+        val entry = WallpaperCatalog.parse(json).single()
+        val inner = WallpaperCatalog.smallestWidthDp(widthPx = 2176, heightPx = 1812, densityDpi = 374)
+        assertEquals(775, inner)
+        assertEquals(entry.fold, WallpaperCatalog.assetFor(entry, inner))
+        val cover = WallpaperCatalog.smallestWidthDp(widthPx = 904, heightPx = 2316, densityDpi = 420)
+        assertTrue(cover < WallpaperCatalog.FOLD_SMALLEST_WIDTH_DP)
+        assertEquals(entry.phone, WallpaperCatalog.assetFor(entry, cover))
+    }
+
+    @Test
+    fun theShippedCatalogPointsAtThumbPhoneAndFoldFiles() {
+        val root = listOf(File("."), File("app")).first { File(it, "src/main/assets/wallpapers/wallpapers.json").exists() }
+        val entries = WallpaperCatalog.parse(File(root, "src/main/assets/wallpapers/wallpapers.json").readText())
+        assertEquals(11, entries.size)
+        entries.forEach { entry ->
+            assertTrue(entry.thumb.startsWith("wallpapers/thumbs/"))
+            assertTrue(File(root, "src/main/assets/${entry.thumb}").isFile)
+            assertTrue(File(root, "src/main/assets/${entry.phone}").isFile)
+            assertTrue(File(root, "src/main/assets/${entry.fold}").isFile)
+        }
     }
 
     @Test

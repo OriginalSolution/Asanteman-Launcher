@@ -83,14 +83,14 @@ fun GoldenCylinderHome(
         if (policy.off) pager.scrollToPage(0) else pager.animateScrollToPage(0)
     }
     Box(Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.bg_cylinder_cloth),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = if (showWallpaper) 0.28f else 1f },
-        )
+        if (!showWallpaper) {
+            Image(
+                painter = painterResource(R.drawable.bg_cylinder_cloth),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp)) {
                 Wordmark(Modifier.align(Alignment.Center), size = 26.sp)

@@ -87,4 +87,10 @@ data class LauncherSettings(
     val wallpaperPickerShown: Boolean = false,
     val showWallpaper: Boolean = false,
     val wallpaperId: String? = null,
-)
+) {
+    fun withChosenWallpaper(id: String) = copy(
+        wallpaperPickerShown = true,
+        showWallpaper = true,
+        wallpaperId = id,
+    )
+}
