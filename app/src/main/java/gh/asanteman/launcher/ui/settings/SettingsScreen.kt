@@ -52,6 +52,7 @@ fun SettingsScreen(
     onShowWallpaper: (Boolean) -> Unit,
     onRequestHome: () -> Unit,
     onClose: () -> Unit,
+    lastCrash: String? = null,
 ) {
     Box(
         Modifier
@@ -223,6 +224,13 @@ fun SettingsScreen(
             text = stringResource(R.string.about_body),
             color = Ashanti.GoldDim,
             fontSize = 13.sp,
+            modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+        )
+        Text(stringResource(R.string.last_crash), color = Ashanti.Ivory)
+        Text(
+            text = lastCrash ?: stringResource(R.string.last_crash_none),
+            color = Ashanti.GoldDim,
+            fontSize = 11.sp,
             modifier = Modifier.padding(top = 6.dp, bottom = 24.dp),
         )
     }

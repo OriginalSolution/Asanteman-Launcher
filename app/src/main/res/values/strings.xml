@@ -67,6 +67,8 @@
     <string name="default_launcher_off">Another app is opening for the home button.</string>
     <string name="version_label">Version %1$s</string>
     <string name="about_body">Kente stripes and glyphs are drawn as vectors. Weather is a placeholder. Music uses the active media session when notification access is allowed.</string>
+    <string name="last_crash">Last crash</string>
+    <string name="last_crash_none">No crash recorded.</string>
     <string name="close">Close</string>
     <string name="weather">Weather</string>
     <string name="weather_placeholder">Forecast placeholder</string>

@@ -153,7 +153,23 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             }
         }
     }
-    val wallpaperOpen = wallpaperRequested || !settings.wallpaperPickerShown
+    val homePromptVisible = gh.asanteman.launcher.logic.FirstRun.showHomePrompt(
+        isDefault = isDefault,
+        dismissed = settings.dismissedHomePrompt,
+        blocked = drawerOpen || settingsOpen,
+        wallpaperRequested = wallpaperRequested,
+    )
+    val wallpaperOpen = gh.asanteman.launcher.logic.FirstRun.showWallpaper(
+        homePromptVisible = homePromptVisible,
+        pickerShown = settings.wallpaperPickerShown,
+        requested = wallpaperRequested,
+        blocked = drawerOpen || settingsOpen,
+    )
+    var lastCrash by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(settingsOpen) {
+        if (!settingsOpen) return@LaunchedEffect
+        lastCrash = withContext(Dispatchers.IO) { gh.asanteman.launcher.CrashLog.read(context) }
+    }
     LaunchedEffect(drag.active) {
         if (drag.active) menu = null
     }
@@ -334,9 +350,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         onDragFinished = ::finishDrag,
                     )
                 }
-                if (!isDefault && !settings.dismissedHomePrompt && !drawerOpen && !settingsOpen) {
+                if (homePromptVisible) {
                     HomePrompt(
-                        onSet = { (context as? gh.asanteman.launcher.MainActivity)?.requestDefaultHome() },
+                        onSet = {
+                            viewModel.dismissHomePrompt()
+                            (context as? gh.asanteman.launcher.MainActivity)?.requestDefaultHome()
+                        },
                         onLater = viewModel::dismissHomePrompt,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 20.dp, end = 20.dp),
                     )
@@ -427,6 +446,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 },
                 onShowWallpaper = viewModel::setShowWallpaper,
                 onClose = { settingsOpen = false },
+                lastCrash = lastCrash,
             )
         }
 

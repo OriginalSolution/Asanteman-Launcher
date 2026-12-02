@@ -35,38 +35,37 @@
         android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true">
 
+        <!-- Icon entry. No home-task flags, so Finder can always open it. -->
+        <activity
+            android:name=".OpenActivity"
+            android:exported="true"
+            android:launchMode="standard"
+            android:excludeFromRecents="false"
+            android:theme="@style/Theme.Asanteman.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:clearTaskOnLaunch="true"
             android:stateNotNeeded="true"
-            android:excludeFromRecents="true"
+            android:excludeFromRecents="false"
             android:resumeWhilePausing="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Asanteman.Splash">
-            <!-- HOME + DEFAULT makes this a home app. LAUNCHER keeps an icon in the app list. -->
+            <!-- HOME + DEFAULT makes this a home app. The icon lives on OpenActivity. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Disabled until the home-role request needs the system picker. -->
-        <activity-alias
-            android:name=".HomeAlias"
-            android:targetActivity=".MainActivity"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity-alias>
 
         <service
             android:name=".badge.AsantemanNotificationListener"

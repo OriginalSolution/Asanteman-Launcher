@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        HomeRole.disarmChooser(this, force = true)
+        HomeRole.restoreLaunchable(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -47,9 +47,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        HomeRole.disarmChooser(this)
+        HomeRole.onHostResume()
         viewModel.refreshDefault(this)
-        (application as AsantemanApp).nowPlaying.refresh()
+        try {
+            (application as AsantemanApp).nowPlaying.refresh()
+        } catch (_: RuntimeException) {
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

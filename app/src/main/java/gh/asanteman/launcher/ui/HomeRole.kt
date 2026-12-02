@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
@@ -17,29 +16,72 @@ import gh.asanteman.launcher.R
 /**
  * Asks Android to make this package the home app.
  *
- * The role dialog is started for a result. One UI drops that dialog after it
- * has been dismissed twice, and some devices never show it, so a cancelled or
- * still-unheld result walks a settings fallback chain. The last resort enables
- * a disabled home alias so the system shows the home-app picker.
+ * One UI often returns RESULT_CANCELED at once and never shows the role dialog.
+ * The fallback opens Home settings, exactly once, in its own task. It does not
+ * enable or disable any component, and it does not send a HOME intent, which
+ * would leave this activity and return to the current launcher.
  */
 object HomeRole {
-    const val ALIAS_CLASS = "gh.asanteman.launcher.HomeAlias"
-    private var aliasArmedAt = 0L
+    const val HOME_CLASS = "gh.asanteman.launcher.MainActivity"
+
+    private var requestInFlight = false
 
     fun shouldFallBack(resultCode: Int, roleHeld: Boolean): Boolean =
         resultCode != Activity.RESULT_OK || !roleHeld
 
+    fun fallbackTargets(): List<FallbackTarget> = listOf(
+        FallbackTarget.Action(Settings.ACTION_HOME_SETTINGS),
+        FallbackTarget.Component(
+            "com.android.settings",
+            "com.android.settings.Settings\$HomeSettingsActivity",
+        ),
+        FallbackTarget.Action(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+        FallbackTarget.Action(Settings.ACTION_SETTINGS),
+    )
+
+    fun firstFallback(canOpen: (FallbackTarget) -> Boolean): FallbackTarget? =
+        fallbackTargets().firstOrNull(canOpen)
+
+    fun needsReenable(enabledState: Int): Boolean =
+        enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+            enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+
     fun isDefault(context: Context): Boolean = isRoleHeld(context)
 
-    fun isRoleHeld(context: Context): Boolean {
+    fun isRoleHeld(context: Context): Boolean = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val roles = context.getSystemService(RoleManager::class.java) ?: return false
-            return roles.isRoleAvailable(RoleManager.ROLE_HOME) && roles.isRoleHeld(RoleManager.ROLE_HOME)
+            roles.isRoleAvailable(RoleManager.ROLE_HOME) && roles.isRoleHeld(RoleManager.ROLE_HOME)
+        } else {
+            resolvedHomePackage(context) == context.packageName
         }
-        return resolvedHomePackage(context) == context.packageName
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    /**
+     * Turns the home activity back on if an older build disabled it. A component
+     * that is already enabled is left alone, because writing the enabled state
+     * can kill the process on One UI.
+     */
+    fun restoreLaunchable(context: Context) {
+        val home = ComponentName(context, HOME_CLASS)
+        try {
+            val state = context.packageManager.getComponentEnabledSetting(home)
+            if (!needsReenable(state)) return
+            context.packageManager.setComponentEnabledSetting(
+                home,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        } catch (_: IllegalArgumentException) {
+        } catch (_: SecurityException) {
+        }
     }
 
     fun request(activity: Activity, launcher: ActivityResultLauncher<Intent>) {
+        if (requestInFlight) return
+        requestInFlight = true
         val intent = roleRequestIntent(activity)
         if (intent != null && resolves(activity, intent)) {
             try {
@@ -50,25 +92,36 @@ object HomeRole {
             } catch (_: SecurityException) {
             }
         }
-        fallBack(activity)
+        try {
+            openHomeSettings(activity)
+        } finally {
+            requestInFlight = false
+        }
     }
 
     fun onRoleResult(activity: Activity, resultCode: Int) {
-        if (!shouldFallBack(resultCode, isRoleHeld(activity))) return
-        fallBack(activity)
+        try {
+            if (shouldFallBack(resultCode, isRoleHeld(activity))) {
+                openHomeSettings(activity)
+            }
+        } finally {
+            requestInFlight = false
+        }
     }
 
-    fun disarmChooser(context: Context, force: Boolean = false) {
-        if (!force && SystemClock.elapsedRealtime() - aliasArmedAt < 2_500L) return
-        try {
-            context.packageManager.setComponentEnabledSetting(
-                ComponentName(context, ALIAS_CLASS),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-        } catch (_: IllegalArgumentException) {
-        } catch (_: SecurityException) {
+    fun onHostResume() {
+        requestInFlight = false
+    }
+
+    fun openHomeSettings(activity: Activity): Boolean {
+        if (activity.isFinishing) return false
+        val opened = fallbackTargets().any { target ->
+            startIfResolves(activity, intentFor(target))
         }
+        if (opened) {
+            Toast.makeText(activity, R.string.choose_home_app, Toast.LENGTH_LONG).show()
+        }
+        return opened
     }
 
     private fun roleRequestIntent(activity: Activity): Intent? {
@@ -77,58 +130,15 @@ object HomeRole {
         if (!roles.isRoleAvailable(RoleManager.ROLE_HOME) || roles.isRoleHeld(RoleManager.ROLE_HOME)) return null
         return try {
             roles.createRequestRoleIntent(RoleManager.ROLE_HOME)
-        } catch (_: IllegalArgumentException) {
+        } catch (_: RuntimeException) {
             null
         }
     }
 
-    private fun fallBack(activity: Activity) {
-        val opened = listOf(
-            { Intent(Settings.ACTION_HOME_SETTINGS) },
-            {
-                Intent().setComponent(
-                    ComponentName(
-                        "com.android.settings",
-                        "com.android.settings.Settings\$HomeSettingsActivity",
-                    ),
-                )
-            },
-            { Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS) },
-            { homeChooserIntent(activity) },
-            { Intent(Settings.ACTION_SETTINGS) },
-        ).any { factory ->
-            val intent = factory() ?: return@any false
-            startIfResolves(activity, intent)
-        }
-        if (opened) {
-            Toast.makeText(activity, R.string.choose_home_app, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun homeChooserIntent(activity: Activity): Intent? {
-        val alias = ComponentName(activity, ALIAS_CLASS)
-        return try {
-            activity.packageManager.setComponentEnabledSetting(
-                alias,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-            aliasArmedAt = SystemClock.elapsedRealtime()
-            val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            if (!resolves(activity, home)) {
-                disarmChooser(activity)
-                null
-            } else {
-                home
-            }
-        } catch (_: IllegalArgumentException) {
-            disarmChooser(activity)
-            null
-        } catch (_: SecurityException) {
-            disarmChooser(activity)
-            null
-        }
-    }
+    private fun intentFor(target: FallbackTarget): Intent = when (target) {
+        is FallbackTarget.Action -> Intent(target.action)
+        is FallbackTarget.Component -> Intent().setComponent(ComponentName(target.packageName, target.className))
+    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun startIfResolves(activity: Activity, intent: Intent): Boolean {
         if (!resolves(activity, intent)) return false
@@ -160,4 +170,9 @@ object HomeRole {
         }
         return resolved?.activityInfo?.packageName
     }
+}
+
+sealed class FallbackTarget {
+    data class Action(val action: String) : FallbackTarget()
+    data class Component(val packageName: String, val className: String) : FallbackTarget()
 }
