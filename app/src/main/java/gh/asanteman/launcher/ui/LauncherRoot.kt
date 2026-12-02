@@ -1,6 +1,5 @@
 package gh.asanteman.launcher.ui
 
-import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -151,7 +150,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             settingsOpen -> settingsOpen = false
             menu != null -> menu = null
             drawerOpen -> drawerOpen = false
-            else -> resetSignal += 1
+            else -> Unit
         }
     }
 
@@ -305,7 +304,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 }
                 if (!isDefault && !settings.dismissedHomePrompt && !drawerOpen && !settingsOpen) {
                     HomePrompt(
-                        onSet = { (context as? Activity)?.let(HomeRole::request) },
+                        onSet = { (context as? gh.asanteman.launcher.MainActivity)?.requestDefaultHome() },
                         onLater = viewModel::dismissHomePrompt,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 20.dp, end = 20.dp),
                     )
@@ -382,7 +381,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 },
                 onClock24 = viewModel::setClock24,
                 onCoinAdinkra = viewModel::setCoinAdinkra,
-                onRequestHome = { (context as? Activity)?.let(HomeRole::request) },
+                onRequestHome = { (context as? gh.asanteman.launcher.MainActivity)?.requestDefaultHome() },
                 onClose = { settingsOpen = false },
             )
         }

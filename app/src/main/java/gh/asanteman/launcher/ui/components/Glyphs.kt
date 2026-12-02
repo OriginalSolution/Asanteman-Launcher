@@ -304,7 +304,7 @@ private fun AppIconButton(
     coordinates: () -> LayoutCoordinates?,
 ) {
     val view = LocalView.current
-    val description = stringResource(R.string.launch_app, app.label)
+    val description = app.label
     val bitmap = rememberAppIcon(app.key)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

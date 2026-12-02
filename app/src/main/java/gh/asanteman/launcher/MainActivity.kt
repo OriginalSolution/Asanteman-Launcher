@@ -7,20 +7,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import gh.asanteman.launcher.ui.HomeRole
 import gh.asanteman.launcher.ui.LauncherRoot
 import gh.asanteman.launcher.ui.LauncherViewModel
 import gh.asanteman.launcher.ui.theme.AsantemanTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels()
+    private val homeRoleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        HomeRole.onRoleResult(this, result.resultCode)
+        viewModel.refreshDefault(this)
+    }
+
+    fun requestDefaultHome() {
+        HomeRole.request(this, homeRoleRequest)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        HomeRole.disarmChooser(this, force = true)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -36,6 +47,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        HomeRole.disarmChooser(this)
         viewModel.refreshDefault(this)
         (application as AsantemanApp).nowPlaying.refresh()
     }
