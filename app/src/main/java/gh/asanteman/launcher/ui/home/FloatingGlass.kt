@@ -103,6 +103,7 @@ fun FloatingGlassHome(
     onDragFinished: () -> Unit,
 ) {
     val context = LocalContext.current
+    val showWallpaper = gh.asanteman.launcher.ui.LocalHomeWallpaper.current
     val pages = GridLayout.pageCount(apps.size, columns, rows) + 1
     val tilt = rememberTilt(policy.tiltGain > 0f)
     val pager = rememberPagerState { pages.coerceAtLeast(1) }
@@ -115,7 +116,9 @@ fun FloatingGlassHome(
             painter = painterResource(R.drawable.bg_glass_kente),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = if (showWallpaper) 0.22f else 1f },
         )
         Canvas(Modifier.fillMaxSize()) {
             val step = 42.dp.toPx()
@@ -129,7 +132,9 @@ fun FloatingGlassHome(
                 drawLine(Color(0x44E6C875), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
                 y += step * 0.72f
             }
-            drawRect(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x22000000), Color(0x99000000))))
+            if (!showWallpaper) {
+                drawRect(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x22000000), Color(0x99000000))))
+            }
         }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {

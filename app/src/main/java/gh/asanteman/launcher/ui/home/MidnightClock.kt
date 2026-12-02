@@ -69,15 +69,23 @@ fun MidnightClockHome(
     Box(
         Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color.Black)
+            .background(
+                if (gh.asanteman.launcher.ui.LocalHomeWallpaper.current) {
+                    androidx.compose.ui.graphics.Color.Transparent
+                } else {
+                    androidx.compose.ui.graphics.Color.Black
+                },
+            )
             .graphicsLayer { translationY = drawerProgress.value * 18.dp.toPx() },
     ) {
-        Image(
-            painter = painterResource(R.drawable.bg_midnight_skyline),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 78.dp),
-        )
+        if (!gh.asanteman.launcher.ui.LocalHomeWallpaper.current) {
+            Image(
+                painter = painterResource(R.drawable.bg_midnight_skyline),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 78.dp),
+            )
+        }
         SettingsButton(
             onClick = onSettings,
             modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),

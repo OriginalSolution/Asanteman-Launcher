@@ -48,6 +48,8 @@ fun SettingsScreen(
     onBadges: (Boolean) -> Unit,
     onClock24: (Boolean) -> Unit,
     onCoinAdinkra: (Boolean) -> Unit,
+    onChangeWallpaper: () -> Unit,
+    onShowWallpaper: (Boolean) -> Unit,
     onRequestHome: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -146,6 +148,34 @@ fun SettingsScreen(
             selected = settings.coinAdinkra,
             onSelect = onCoinAdinkra,
         )
+
+        SpacerLabel(stringResource(R.string.change_wallpaper))
+        Text(
+            text = stringResource(R.string.change_wallpaper),
+            color = Ashanti.GoldBright,
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .border(1.dp, Ashanti.Gold, RoundedCornerShape(999.dp))
+                .clickable(onClick = onChangeWallpaper)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.show_wallpaper), color = Ashanti.Ivory)
+                Text(stringResource(R.string.show_wallpaper_body), color = Ashanti.GoldDim, fontSize = 12.sp)
+            }
+            Switch(
+                checked = settings.showWallpaper,
+                onCheckedChange = onShowWallpaper,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Ashanti.GoldBright,
+                    checkedTrackColor = Ashanti.GoldDeep,
+                    uncheckedThumbColor = Ashanti.GoldDim,
+                    uncheckedTrackColor = Ashanti.Black,
+                    uncheckedBorderColor = Ashanti.GoldDim,
+                ),
+            )
+        }
 
         Section(stringResource(R.string.section_home))
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

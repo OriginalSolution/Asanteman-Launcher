@@ -114,6 +114,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var menu by remember { mutableStateOf<MenuRequest?>(null) }
     var shortcuts by remember { mutableStateOf<List<AppShortcut>>(emptyList()) }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
+    var wallpapers by remember { mutableStateOf<List<gh.asanteman.launcher.logic.WallpaperEntry>>(emptyList()) }
+    var wallpaperRequested by remember { mutableStateOf(false) }
     var launch by remember { mutableStateOf<LaunchRequest?>(null) }
     var resetSignal by remember { mutableIntStateOf(0) }
     val drag = remember { DragController() }
@@ -144,6 +146,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             drawerMounted = false
         }
     }
+    LaunchedEffect(Unit) {
+        wallpapers = withContext(Dispatchers.IO) {
+            context.assets.open("wallpapers/wallpapers.json").bufferedReader().use {
+                gh.asanteman.launcher.logic.WallpaperCatalog.parse(it.readText())
+            }
+        }
+    }
+    val wallpaperOpen = wallpaperRequested || !settings.wallpaperPickerShown
     LaunchedEffect(drag.active) {
         if (drag.active) menu = null
     }
@@ -158,6 +168,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
     BackHandler(enabled = true) {
         when {
+            wallpaperOpen -> {
+                wallpaperRequested = false
+                if (!settings.wallpaperPickerShown) viewModel.dismissWallpaperPicker()
+            }
             settingsOpen -> settingsOpen = false
             menu != null -> menu = null
             drawerOpen -> drawerOpen = false
@@ -217,6 +231,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     CompositionLocalProvider(
         LocalCoinAdinkra provides settings.coinAdinkra,
         LocalAdinkraFinish provides adinkraFinish,
+        LocalHomeWallpaper provides settings.showWallpaper,
     ) {
     Box(
         Modifier
@@ -406,6 +421,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onClock24 = viewModel::setClock24,
                 onCoinAdinkra = viewModel::setCoinAdinkra,
                 onRequestHome = { (context as? gh.asanteman.launcher.MainActivity)?.requestDefaultHome() },
+                onChangeWallpaper = {
+                    settingsOpen = false
+                    wallpaperRequested = true
+                },
+                onShowWallpaper = viewModel::setShowWallpaper,
                 onClose = { settingsOpen = false },
             )
         }
@@ -418,6 +438,20 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     editing = null
                 },
                 onDismiss = { editing = null },
+            )
+        }
+
+        if (wallpaperOpen && wallpapers.isNotEmpty()) {
+            WallpaperPicker(
+                wallpapers = wallpapers,
+                onSet = { entry ->
+                    viewModel.wallpaperChosen(entry.id)
+                    wallpaperRequested = false
+                },
+                onLater = {
+                    viewModel.dismissWallpaperPicker()
+                    wallpaperRequested = false
+                },
             )
         }
 
@@ -664,7 +698,15 @@ private fun DragGhost(
 @Composable
 private fun ThemeBackdrop(theme: ThemeId, policy: AnimPolicy) {
     val effectsReady = LocalEffectsReady.current
-    Box(Modifier.fillMaxSize().background(Color.Black))
+    val showWallpaper = LocalHomeWallpaper.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(if (showWallpaper) Color.Transparent else Color.Black),
+    )
+    if (showWallpaper) {
+        Box(Modifier.fillMaxSize().background(Color(0x99070605)))
+    }
     if (theme == ThemeId.ROYAL && effectsReady && policy.particles >= 36) {
         AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
     }

@@ -30,6 +30,12 @@ enum class ThemeId {
     companion object {
         fun fromStored(value: String?): ThemeId =
             entries.firstOrNull { it.name == value } ?: CYLINDER
+
+        /** Fresh installs open on Midnight Clock. A saved theme, or an older install, stays put. */
+        fun forInstall(stored: String?, existingInstall: Boolean): ThemeId {
+            if (stored != null) return fromStored(stored)
+            return if (existingInstall) CYLINDER else MIDNIGHT
+        }
     }
 }
 
@@ -70,7 +76,7 @@ enum class AnimIntensity {
 }
 
 data class LauncherSettings(
-    val theme: ThemeId = ThemeId.CYLINDER,
+    val theme: ThemeId = ThemeId.MIDNIGHT,
     val iconSize: IconSize = IconSize.MEDIUM,
     val grid: GridDensity = GridDensity.REGULAR,
     val animation: AnimIntensity = AnimIntensity.FULL,
@@ -78,4 +84,7 @@ data class LauncherSettings(
     val dismissedHomePrompt: Boolean = false,
     val clock24: Boolean = true,
     val coinAdinkra: Boolean = false,
+    val wallpaperPickerShown: Boolean = false,
+    val showWallpaper: Boolean = false,
+    val wallpaperId: String? = null,
 )

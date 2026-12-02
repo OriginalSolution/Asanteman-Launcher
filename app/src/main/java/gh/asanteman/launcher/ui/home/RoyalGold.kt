@@ -60,7 +60,11 @@ fun RoyalGoldHome(
 ) {
     val context = LocalContext.current
     val pages = GridLayout.pageCount(apps.size, columns, rows)
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        Modifier.fillMaxSize().background(
+            if (gh.asanteman.launcher.ui.LocalHomeWallpaper.current) Color.Transparent else Color.Black,
+        ),
+    ) {
         if (!policy.off) {
             gh.asanteman.launcher.ui.anim.AmbientMotes(enabled = true, modifier = Modifier.fillMaxSize())
         }

@@ -69,6 +69,7 @@ fun GoldenCylinderHome(
     onDragFinished: () -> Unit,
 ) {
     val context = LocalContext.current
+    val showWallpaper = gh.asanteman.launcher.ui.LocalHomeWallpaper.current
     val faceColumns = columns.coerceIn(3, 5)
     val faceRows = rows.coerceIn(3, 4)
     val pages = GridLayout.pageCount(apps.size, faceColumns, faceRows)
@@ -86,7 +87,9 @@ fun GoldenCylinderHome(
             painter = painterResource(R.drawable.bg_cylinder_cloth),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = if (showWallpaper) 0.28f else 1f },
         )
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp)) {

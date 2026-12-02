@@ -163,7 +163,10 @@ class LauncherRepository(context: Context) {
     }
 
     private fun readSettings(): LauncherSettings = LauncherSettings(
-        theme = ThemeId.fromStored(prefs.getString(KEY_THEME, null)),
+        theme = ThemeId.forInstall(
+            prefs.getString(KEY_THEME, null),
+            existingInstall = prefs.getBoolean(KEY_SEEDED, false),
+        ),
         iconSize = IconSize.fromStored(prefs.getString(KEY_ICON, null)),
         grid = GridDensity.fromStored(prefs.getString(KEY_GRID, null)),
         animation = AnimIntensity.fromStored(prefs.getString(KEY_ANIM, null)),
@@ -171,6 +174,9 @@ class LauncherRepository(context: Context) {
         dismissedHomePrompt = prefs.getBoolean(KEY_PROMPT, false),
         clock24 = prefs.getBoolean(KEY_CLOCK24, true),
         coinAdinkra = prefs.getBoolean(KEY_COIN, false),
+        wallpaperPickerShown = prefs.getBoolean(KEY_WALL_SHOWN, false),
+        showWallpaper = prefs.getBoolean(KEY_SHOW_WALL, false),
+        wallpaperId = prefs.getString(KEY_WALL_ID, null),
     )
 
     private fun persistSettings() {
@@ -184,6 +190,9 @@ class LauncherRepository(context: Context) {
             .putBoolean(KEY_PROMPT, value.dismissedHomePrompt)
             .putBoolean(KEY_CLOCK24, value.clock24)
             .putBoolean(KEY_COIN, value.coinAdinkra)
+            .putBoolean(KEY_WALL_SHOWN, value.wallpaperPickerShown)
+            .putBoolean(KEY_SHOW_WALL, value.showWallpaper)
+            .putString(KEY_WALL_ID, value.wallpaperId)
             .apply()
     }
 
@@ -227,6 +236,9 @@ class LauncherRepository(context: Context) {
         const val KEY_CLOCK24 = "clock24"
         const val KEY_COIN = "coin_adinkra"
         const val KEY_COIN_MIGRATED = "coin_icons_default"
+        const val KEY_WALL_SHOWN = "wallpaper_picker_shown"
+        const val KEY_SHOW_WALL = "show_wallpaper"
+        const val KEY_WALL_ID = "wallpaper_id"
         const val KEY_CUSTOM = "custom_apps"
     }
 }

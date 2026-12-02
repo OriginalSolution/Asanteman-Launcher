@@ -56,6 +56,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissHomePrompt() = repository.updateSettings { it.copy(dismissedHomePrompt = true) }
 
+    fun dismissWallpaperPicker() = repository.updateSettings { it.copy(wallpaperPickerShown = true) }
+
+    fun wallpaperChosen(id: String) = repository.updateSettings {
+        it.copy(wallpaperPickerShown = true, showWallpaper = true, wallpaperId = id)
+    }
+
+    fun setShowWallpaper(enabled: Boolean) = repository.updateSettings { it.copy(showWallpaper = enabled) }
+
     fun addToHome(key: AppKey): Boolean = repository.addToHome(key)
 
     fun removeFromHome(key: AppKey) = repository.removeFromHome(key)
