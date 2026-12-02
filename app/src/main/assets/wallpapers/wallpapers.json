@@ -1,0 +1,81 @@
+{
+  "wallpapers": [
+    {
+      "id": "01-opoku-ware-watch",
+      "name": "Opoku Ware Watch",
+      "phone": "wallpapers/phone/01-opoku-ware-watch.webp",
+      "fold": "wallpapers/fold/01-opoku-ware-watch.webp",
+      "thumb": "wallpapers/thumbs/01-opoku-ware-watch.webp"
+    },
+    {
+      "id": "02-kejetia-dusk",
+      "name": "Kejetia Dusk",
+      "phone": "wallpapers/phone/02-kejetia-dusk.webp",
+      "fold": "wallpapers/fold/02-kejetia-dusk.webp",
+      "thumb": "wallpapers/thumbs/02-kejetia-dusk.webp"
+    },
+    {
+      "id": "03-kumasi-heights",
+      "name": "Kumasi Heights",
+      "phone": "wallpapers/phone/03-kumasi-heights.webp",
+      "fold": "wallpapers/fold/03-kumasi-heights.webp",
+      "thumb": "wallpapers/thumbs/03-kumasi-heights.webp"
+    },
+    {
+      "id": "04-night-market",
+      "name": "Night Market",
+      "phone": "wallpapers/phone/04-night-market.webp",
+      "fold": "wallpapers/fold/04-night-market.webp",
+      "thumb": "wallpapers/thumbs/04-night-market.webp"
+    },
+    {
+      "id": "05-kente-dance",
+      "name": "Kente Dance",
+      "phone": "wallpapers/phone/05-kente-dance.webp",
+      "fold": "wallpapers/fold/05-kente-dance.webp",
+      "thumb": "wallpapers/thumbs/05-kente-dance.webp"
+    },
+    {
+      "id": "06-anokye-rising",
+      "name": "Anokye Rising",
+      "phone": "wallpapers/phone/06-anokye-rising.webp",
+      "fold": "wallpapers/fold/06-anokye-rising.webp",
+      "thumb": "wallpapers/thumbs/06-anokye-rising.webp"
+    },
+    {
+      "id": "07-clock-tower-gold",
+      "name": "Clock Tower Gold",
+      "phone": "wallpapers/phone/07-clock-tower-gold.webp",
+      "fold": "wallpapers/fold/07-clock-tower-gold.webp",
+      "thumb": "wallpapers/thumbs/07-clock-tower-gold.webp"
+    },
+    {
+      "id": "08-adinkra-gold",
+      "name": "Adinkra Gold",
+      "phone": "wallpapers/phone/08-adinkra-gold.webp",
+      "fold": "wallpapers/fold/08-adinkra-gold.webp",
+      "thumb": "wallpapers/thumbs/08-adinkra-gold.webp"
+    },
+    {
+      "id": "09-manhyia-majesty",
+      "name": "Manhyia Majesty",
+      "phone": "wallpapers/phone/09-manhyia-majesty.webp",
+      "fold": "wallpapers/fold/09-manhyia-majesty.webp",
+      "thumb": "wallpapers/thumbs/09-manhyia-majesty.webp"
+    },
+    {
+      "id": "10-golden-greeting",
+      "name": "Golden Greeting",
+      "phone": "wallpapers/phone/10-golden-greeting.webp",
+      "fold": "wallpapers/fold/10-golden-greeting.webp",
+      "thumb": "wallpapers/thumbs/10-golden-greeting.webp"
+    },
+    {
+      "id": "11-royal-palanquin",
+      "name": "Royal Palanquin",
+      "phone": "wallpapers/phone/11-royal-palanquin.webp",
+      "fold": "wallpapers/fold/11-royal-palanquin.webp",
+      "thumb": "wallpapers/thumbs/11-royal-palanquin.webp"
+    }
+  ]
+}
